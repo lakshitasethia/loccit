@@ -31,7 +31,8 @@ flowchart LR
 | The browser never queries the database | There are no row rules to get wrong; Realtime only says "changed" | One more request for each update |
 | No accounts | Nothing personal is stored | Your history stays on one device |
 | Six verdicts, two of which admit doubt | A wrong accusation is worse than no answer | Fewer firm answers |
-| Only the model's word table is stored in 8 bits | Shrinking the rest changed 9 to 19% of answers | The model is 273 MB, not 172 MB |
+| The word table is stored in 8 bits and the rest in 16 | Putting everything in 8 bits changed 9 to 19% of answers | The model is 186 MB, not 172 MB |
+| Model weights live in a GitHub release and are fetched at build time | The free plan limits uploads to 100 MB. Each file's SHA-256 is checked | Deploying needs that release to exist |
 
 ## Safety
 
