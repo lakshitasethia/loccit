@@ -38,8 +38,12 @@ export async function checkCitation(job: Pick<Job, 'ref_key' | 'focus'>, d: Deps
   const scores = passages.length ? await d.judge(passages.map((p) => ({ claim: job.focus, passage: `${p.heading}. ${p.text}` }))) : []
   let decision = decide(job.focus, passages, scores, source.access)
 
-  if (isCredit(job.focus) && (decision.verdict === 'not_in_source' || decision.verdict === 'contradicted'))
-    decision = { ...decision, verdict: 'cant_tell', escalate: false, reason: 'This reads as a credit or mention rather than a claim the source could confirm.' }
+  // What the authors did is not something a source can confirm, so it never uses the small LLM allowance.
+  if (isCredit(job.focus)) {
+    const backed = decision.verdict === 'supported' || decision.verdict === 'partly'
+    decision = backed ? { ...decision, escalate: false }
+      : { ...decision, verdict: 'cant_tell', escalate: false, reason: 'This says what the authors did with the source, not what the source found, so there is nothing to confirm.' }
+  }
   if (decision.escalate && d.llm && (await d.spendLlm())) {
     let first = true
     // Each further step of the agent also has to fit the allowance.
@@ -50,8 +54,8 @@ export async function checkCitation(job: Pick<Job, 'ref_key' | 'focus'>, d: Deps
     }
     decision = await escalate(job.focus, source, decision, metered)
   }
-  const { escalate: _, ...rest } = decision
-  return { ...rest, source: about }
+  const { verdict, confidence, reason, passage, decidedBy } = decision
+  return { verdict, confidence, reason, passage, decidedBy, source: about }
 }
 
 /** Works through a check until it is finished or time runs out. A job is only started if there is time left for it. */

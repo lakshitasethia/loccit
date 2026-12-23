@@ -18,9 +18,11 @@ export async function chat(
   if (!FREE.test(model)) throw new Error(`Only free models are allowed, not "${model}"`)
   const res = await (opts.fetcher ?? fetch)('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
-    signal: AbortSignal.timeout(opts.timeoutMs ?? 45_000),
+    signal: AbortSignal.timeout(opts.timeoutMs ?? 60_000),
     headers: { authorization: `Bearer ${opts.key}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model, messages, temperature: 0, max_tokens: 1500, ...(opts.tools && { tools: opts.tools }), provider: { max_price: { prompt: 0, completion: 0 } } }),
+    body: JSON.stringify({ model, messages, temperature: 0, max_tokens: 6000,
+      // Long hidden thinking used up the whole answer on big requests, so only the agent thinks, and briefly.
+      reasoning: opts.tools ? { effort: 'low' } : { enabled: false }, ...(opts.tools && { tools: opts.tools }), provider: { max_price: { prompt: 0, completion: 0 } } }),
   })
   if (!res.ok) throw new Error(`LLM unavailable (${res.status})`)
   const data = await res.json()
@@ -31,14 +33,16 @@ export async function chat(
     try { args = JSON.parse(t.function.arguments) } catch { /* treated as an empty search */ }
     return { id: t.id, name: t.function?.name, args }
   })
+  if (!m.content && !toolCalls.length) throw new Error('LLM gave an empty answer')
   return { content: m.content ?? '', toolCalls }
 }
 
 /** Tries free models in order. */
-export const freeLlm = (key: string, models: string[]): Llm => async (messages, tools) => {
+export const freeLlm = (key: string, models: string[], fetcher?: Parameters<typeof chat>[2]['fetcher']): Llm => async (messages, tools) => {
   let last: unknown = new Error('No free model configured')
   for (const model of models) {
-    try { return await chat(model, messages, { key, tools }) } catch (e) { last = e }
+    try { return await chat(model, messages, { key, tools, fetcher }) } catch (e) { last = e }
   }
+  console.warn('no free model answered:', (last as Error).message)
   throw last
 }

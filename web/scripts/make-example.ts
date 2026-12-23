@@ -19,7 +19,7 @@ async function main() {
   const { scores } = await res.json()
   const first = decide(claim, passages, scores, source.access)
   const steps: unknown[] = []
-  const free = freeLlm(process.env.OPENROUTER_API_KEY!, ['nvidia/nemotron-3-ultra-550b-a55b:free', 'z-ai/glm-5.3:free', 'google/gemma-4-31b-it:free'])
+  const free = freeLlm(process.env.OPENROUTER_API_KEY!, ['nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia/nemotron-3.5-lightning:free', 'particle-ai/particle-1:free', 'recursive/flint-v1.1:free'])
   const llm: Llm = async (m, t) => { const r = await free(m, t); steps.push(r.toolCalls.length ? { search: r.toolCalls.map((x) => x.args.query) } : { answer: r.content }); return r }
   const final = await escalate(claim, source, first, llm)
   const at = first.passage ? passages.findIndex((p) => p.id === first.passage!.id) : 0

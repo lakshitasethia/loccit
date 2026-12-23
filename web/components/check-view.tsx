@@ -18,9 +18,8 @@ function useProgress(check: Check) {
   const [offline, setOffline] = useState(false)
   const done = citations.filter((c) => c.state === 'done').length
   const finished = done === citations.length
-  const lastMove = useRef(Date.now())
-  const before = useRef(done)
-  if (before.current !== done) { before.current = done; lastMove.current = Date.now() }
+  const lastMove = useRef(0)
+  useEffect(() => { lastMove.current = Date.now() }, [done])
 
   useEffect(() => {
     if (finished) return
@@ -53,6 +52,9 @@ const worst = (cs: Citation[]): Verdict | null => {
   return cs.some((c) => c.state !== 'done') || !v.length ? null : v.reduce((a, b) => (RANK.get(b)! < RANK.get(a)! ? b : a))
 }
 
+/** The answer being filtered for comes first, then whatever most needs attention. */
+const urgency = (c: Citation, only: Verdict | null) => (c.verdict && c.verdict === only ? -1 : c.verdict ? RANK.get(c.verdict)! : 99)
+
 export function CheckView({ check }: { check: Check }) {
   const { citations, done, finished, offline } = useProgress(check)
   const byClaim = useMemo(() => {
@@ -81,6 +83,17 @@ export function CheckView({ check }: { check: Check }) {
     if (id && scroll) document.getElementById(id)?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     panel.current?.scrollTo(0, 0)
   }, [])
+  useEffect(() => {
+    if (!open) return
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      const from = open
+      choose(null)
+      document.getElementById(from)?.focus({ preventScroll: true })
+    }
+    addEventListener('keydown', key)
+    return () => removeEventListener('keydown', key)
+  }, [open, choose])
   const step = (d: 1 | -1) => {
     if (!ids.length) return
     const at = open ? ids.indexOf(open) : -1
@@ -132,7 +145,7 @@ export function CheckView({ check }: { check: Check }) {
           {open && byClaim.get(open) ? (
             <>
               <button type="button" className="text-btn close" onClick={() => choose(null)}>Close</button>
-              {byClaim.get(open)!.map((c) => <Evidence key={c.id} c={c} check={check} />)}
+              {[...byClaim.get(open)!].sort((a, b) => urgency(a, only) - urgency(b, only)).map((c) => <Evidence key={c.id} c={c} check={check} />)}
             </>
           ) : (
             <div className="evidence-empty">

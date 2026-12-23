@@ -1,3 +1,4 @@
+import { isCredit } from '../lib/claims'
 import { describe, expect, test } from 'vitest'
 import { runCheck, type Deps, type Job, type Outcome, type Store } from '../lib/pipeline'
 import { rewriteClaims } from '../lib/claims'
@@ -77,7 +78,7 @@ describe('runCheck', () => {
     const m = memory(1, () => 'We use the Adam optimizer')
     await runCheck(m.store, deps({ judge: async (p) => p.map(() => silent) }), { lanes: 1, untilMs: Date.now() + 9000 })
     expect(m.final(0).verdict).toBe('cant_tell')
-    expect(m.final(0).reason).toMatch(/credit|mention/i)
+    expect(m.final(0).reason).toMatch(/what the authors did/i)
   })
 })
 
@@ -96,3 +97,16 @@ describe('rewriteClaims', () => {
     expect((await rewriteClaims(items, async () => { throw new Error('429') })).size).toBe(0)
   })
 })
+
+test.each([
+  'We used the Adam optimizer with beta_1=0.9 and beta_2=0.98.',
+  'We trained a 4-layer transformer on the Wall Street Journal portion of the Penn Treebank.',
+  'During training, we employed label smoothing of value 0.1.',
+  'Our implementation is built on the tensor library.',
+])('%s is what the authors did, not a claim about the source', (s) => expect(isCredit(s)).toBe(true))
+
+test.each([
+  'We found that dropout reduces overfitting, which agrees with earlier work.',
+  'Separable convolutions decrease the complexity considerably.',
+  'Our results are consistent with the finding that larger models generalise better.',
+])('%s is still checked', (s) => expect(isCredit(s)).toBe(false))

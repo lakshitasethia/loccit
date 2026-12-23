@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { chat, type ChatReply, type Llm } from '../lib/llm'
+import { chat, freeLlm, type ChatReply, type Llm } from '../lib/llm'
 import { escalate } from '../lib/agent'
 import { spotlight } from '../lib/evidence'
 import type { Decision, Source } from '../lib/core/types'
@@ -96,4 +96,15 @@ test('the quote the agent relied on is kept for highlighting', async () => {
   const d = await escalate(claim, source, before, script(say({ verdict: 'contradicted', quote, reason: 'x' })).llm)
   expect(d.passage?.quote).toBe(quote)
   expect(spotlight(d.passage!, claim)[1]).toBe(quote)
+})
+
+test('an empty reply counts as a failure, so the next free model is asked', async () => {
+  const asked: string[] = []
+  const fetcher = async (_: string, init: RequestInit) => {
+    const b = JSON.parse(String(init.body)); asked.push(b.model)
+    return Response.json({ choices: [{ finish_reason: 'length', message: { content: b.model.startsWith('a/') ? '' : 'fine' } }] })
+  }
+  const r = await freeLlm('k', ['a/one:free', 'b/two:free'], fetcher)([{ role: 'user', content: 'hi' }])
+  expect(r.content).toBe('fine')
+  expect(asked).toEqual(['a/one:free', 'b/two:free'])
 })

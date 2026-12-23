@@ -28,4 +28,4 @@ export async function rewriteClaims(items: ClaimItem[], llm: Llm): Promise<Map<n
 
 /** "We use Adam [20]" credits a source. It does not claim anything the source could confirm. */
 export const isCredit = (s: string) =>
-  /^(?:\W*(?:in|for|following|similar to|as in)\b[^,]{0,60},\s*)?(?:we|our \w+)\s+(?:also\s+|then\s+|further\s+)?(?:use[sd]?|employ|adopt|follow|appl(?:y|ied)|implement|build|train(?:ed)?|borrow|rely|consider|compare)/i.test(s.trim())
+  /^(?:\W*(?:in|for|during|at|following|similar to|as in)\b[^,]{0,60},\s*)?(?:we|our \w+)\s+(?:also\s+|then\s+|further\s+)?(?:use[sd]?|is (?:built|based|implemented|trained)|employ|adopt|follow(?:ed)?|evaluated? (?:it |our |on )|appl(?:y|ied)|implement|build|train(?:ed)?|borrow|rely|consider|compare)/i.test(s.trim())

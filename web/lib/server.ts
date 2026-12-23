@@ -73,7 +73,7 @@ export async function askJudge(pairs: { claim: string; passage: string }[]): Pro
   return (await res.json()).scores
 }
 
-const MODELS = ['nvidia/nemotron-3-ultra-550b-a55b:free', 'z-ai/glm-5.3:free', 'google/gemma-4-31b-it:free']
+const MODELS = ['nvidia/nemotron-3-ultra-550b-a55b:free', 'nvidia/nemotron-3.5-lightning:free', 'particle-ai/particle-1:free', 'recursive/flint-v1.1:free']
 export const llm = () => (process.env.OPENROUTER_API_KEY ? freeLlm(process.env.OPENROUTER_API_KEY, MODELS) : null)
 
 export const depsFor = (refs: Reference[], scope: string): Deps => ({
