@@ -1,0 +1,78 @@
+import { escalate } from './agent'
+import { isCredit } from './claims'
+import { topPassages } from './core/passages'
+import type { Decision, JudgeScores, Reference, Resolved, Source } from './core/types'
+import { decide } from './core/verdict'
+import type { Llm } from './llm'
+
+export type Job = { id: number; claim_id: string; ref_key: string; claim: string; focus: string; attempts: number }
+export type Outcome = Omit<Decision, 'escalate'> & { source?: { title: string; year?: number; url: string; access: Source['access'] } }
+
+export type Store = {
+  take(n: number): Promise<Job[]>
+  save(id: number, o: Outcome): Promise<void>
+  retry(id: number): Promise<void>
+}
+export type Deps = {
+  reference(key: string): Reference | undefined
+  paper(r: Reference): Promise<{ found: Resolved | null; source: Source | null }>
+  judge(pairs: { claim: string; passage: string }[]): Promise<JudgeScores[]>
+  llm: Llm | null
+  /** True if one more LLM request fits today's free allowance. */
+  spendLlm(): Promise<boolean>
+}
+
+const PASSAGES = 6
+const MAX_TRIES = 3
+const gaveUp = (reason: string): Outcome => ({ verdict: 'cant_tell', confidence: 0, reason, decidedBy: 'rule' })
+
+export async function checkCitation(job: Pick<Job, 'ref_key' | 'focus'>, d: Deps): Promise<Outcome> {
+  const ref = d.reference(job.ref_key)
+  if (!ref) return gaveUp('This marker has no matching entry in the reference list.')
+  const { found, source } = await d.paper(ref)
+  if (!found || !source)
+    return { verdict: 'not_found', confidence: 0, reason: 'We could not match this reference in five paper databases. It may be a book, a website or a typo, so check it by hand.', decidedBy: 'rule' }
+
+  const about = { title: found.title, year: found.year, url: source.url || found.url, access: source.access }
+  const passages = topPassages(job.focus, source, PASSAGES)
+  const scores = passages.length ? await d.judge(passages.map((p) => ({ claim: job.focus, passage: `${p.heading}. ${p.text}` }))) : []
+  let decision = decide(job.focus, passages, scores, source.access)
+
+  if (isCredit(job.focus) && (decision.verdict === 'not_in_source' || decision.verdict === 'contradicted'))
+    decision = { ...decision, verdict: 'cant_tell', escalate: false, reason: 'This reads as a credit or mention rather than a claim the source could confirm.' }
+  if (decision.escalate && d.llm && (await d.spendLlm())) {
+    let first = true
+    // Each further step of the agent also has to fit the allowance.
+    const metered: Llm = async (m, t) => {
+      if (!first && !(await d.spendLlm())) throw new Error('Daily allowance reached')
+      first = false
+      return d.llm!(m, t)
+    }
+    decision = await escalate(job.focus, source, decision, metered)
+  }
+  const { escalate: _, ...rest } = decision
+  return { ...rest, source: about }
+}
+
+/** Works through a check until it is finished or time runs out. A job is only started if there is time left for it. */
+export async function runCheck(store: Store, d: Deps, o: { lanes: number; untilMs: number }): Promise<{ finished: boolean; done: number }> {
+  let finished = false
+  let done = 0
+  const lane = async () => {
+    while (Date.now() < o.untilMs) {
+      const [job] = await store.take(1)
+      if (!job) { finished = true; return }
+      try {
+        await store.save(job.id, await checkCitation(job, d))
+        done++
+      } catch (e) {
+        if (job.attempts < MAX_TRIES) { await store.retry(job.id); continue }
+        console.error('citation failed', job.id, (e as Error).message)
+        await store.save(job.id, gaveUp('We could not reach this source after three tries.'))
+        done++
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: o.lanes }, lane))
+  return { finished, done }
+}
