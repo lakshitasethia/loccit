@@ -1,0 +1,15 @@
+[project]
+name = "loccit-ml"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["torch", "transformers", "sentencepiece", "protobuf", "scikit-learn", "numpy", "onnx", "onnxruntime", "onnxscript"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

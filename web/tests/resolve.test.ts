@@ -1,0 +1,59 @@
+import { expect, test } from 'vitest'
+import { resolveReference, titleSimilarity } from '../lib/core/resolve'
+import type { Http } from '../lib/core/types'
+
+const json = (o: unknown, status = 200) => ({ status, text: JSON.stringify(o) })
+function fake(routes: Record<string, { status: number; text: string }>) {
+  const seen: string[] = []
+  const http: Http = async (url) => {
+    seen.push(url)
+    const hit = Object.keys(routes).find((k) => url.includes(k))
+    return { url, ...(hit ? routes[hit] : { status: 404, text: '' }) }
+  }
+  return { http, seen }
+}
+const crossref = (title: string, year: number, doi = '10.1/x') =>
+  json({ message: { items: [{ title: [title], DOI: doi, issued: { 'date-parts': [[year]] }, author: [{ family: 'Lee', given: 'J' }] }] } })
+const openalex = (title: string, year: number) =>
+  json({ results: [{ display_name: title, publication_year: year, authorships: [], ids: { openalex: 'https://openalex.org/W1' } }] })
+
+test('title similarity ignores case, punctuation and accents', () => {
+  expect(titleSimilarity('Attention Is All You Need', 'attention is all you need.')).toBe(1)
+  expect(titleSimilarity('Pokémon: a study', 'Pokemon a study')).toBe(1)
+  expect(titleSimilarity('Attention is all you need', 'Attention is not all you need for grammar')).toBeLessThan(0.85)
+})
+
+test('an arXiv id is used directly, without a title search', async () => {
+  const page = `<meta name="citation_title" content="Layer Normalization"/><meta name="citation_date" content="2016/07/21"/><meta name="citation_author" content="Ba, Jimmy"/><meta name="citation_abstract" content="Training is costly."/>`
+  const { http, seen } = fake({ 'arxiv.org/abs/1607.06450': { status: 200, text: page } })
+  const r = await resolveReference({ key: '1', raw: 'x', title: 'Layer normalization', arxivId: '1607.06450' }, http)
+  expect(r).toMatchObject({ title: 'Layer Normalization', year: 2016, arxivId: '1607.06450', abstract: 'Training is costly.', via: 'arxiv' })
+  expect(seen).toHaveLength(1)
+})
+
+test('an arXiv id that points to a different paper is not trusted', async () => {
+  const page = '<meta name="citation_title" content="Dark matter halos in dwarf galaxies"/>'
+  const { http } = fake({ 'arxiv.org/abs/1607.06450': { status: 200, text: page } })
+  expect(await resolveReference({ key: '1', raw: 'x', title: 'Layer normalization', arxivId: '1607.06450' }, http)).toBeNull()
+})
+
+test('a similar title is not accepted as the same paper', async () => {
+  const { http } = fake({ 'api.crossref.org': crossref('Dropout: An Effective Approach to Prevent Neural Networks from Overfitting', 2025) })
+  const r = await resolveReference({ key: '1', raw: 'x', title: 'Dropout: a simple way to prevent neural networks from overfitting', year: 2014 }, http)
+  expect(r).toBeNull()
+})
+
+test('the same title from a very different year is not accepted', async () => {
+  const { http } = fake({ 'api.crossref.org': crossref('Sparse attention', 2009) })
+  expect(await resolveReference({ key: '1', raw: 'x', title: 'Sparse attention', year: 2020 }, http)).toBeNull()
+})
+
+test('when one database is rate limited the next is asked', async () => {
+  const { http } = fake({ 'api.crossref.org': { status: 429, text: '' }, 'api.openalex.org': openalex('Sparse attention', 2020) })
+  expect(await resolveReference({ key: '1', raw: 'x', title: 'Sparse attention', year: 2020 }, http)).toMatchObject({ via: 'openalex' })
+})
+
+test('if every database was unavailable it throws, so this is not reported as not found', async () => {
+  const { http } = fake({ api: { status: 429, text: '' }, europepmc: { status: 503, text: '' } })
+  await expect(resolveReference({ key: '1', raw: 'x', title: 'Sparse attention' }, http)).rejects.toThrow(/unavailable/)
+})
