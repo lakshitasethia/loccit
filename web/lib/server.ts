@@ -29,7 +29,7 @@ export const http = safeHttp()
 // The judge needs about 2.7 seconds for a citation, so a typical paper costs under 3 minutes. 60 papers and
 // 50 tool calls a day come to about 3.8 hours.
 
-export const LIMITS = { checksPerDay: 6, attemptsPerDay: 30, everyoneChecks: 12, checksPerMonth: 60, citationsPerCheck: 80, llmPerDay: 45, llmPerCheck: 8, textChars: 60_000, mcpPerDay: 20, everyoneMcp: 50 }
+export const LIMITS = { checksPerDay: 6, attemptsPerDay: 30, everyoneChecks: 12, checksPerMonth: 60, citationsPerCheck: 80, llmPerDay: 45, llmPerCheck: 8, llmKeptForDoubt: 3, textChars: 60_000, mcpPerDay: 20, everyoneMcp: 50 }
 
 /** A daily hash, so usage can be limited without keeping anyone's address. */
 export function visitor(req: Request): string {
@@ -91,7 +91,7 @@ export const depsFor = (refs: Reference[], scope: string): Deps => ({
   paper: readPaper,
   judge: askJudge,
   llm: llm(),
-  spendLlm: async () => (await spend(scope, 'llm', LIMITS.llmPerCheck)) && (await spend('everyone', 'llm', LIMITS.llmPerDay)),
+  spendLlm: async (urgent) => (await spend(scope, 'llm', LIMITS.llmPerCheck - (urgent ? 0 : LIMITS.llmKeptForDoubt))) && (await spend('everyone', 'llm', LIMITS.llmPerDay)),
 })
 
 /* ---------- checks ---------- */

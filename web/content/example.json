@@ -44,16 +44,16 @@
     "2 Background"
   ],
   "scores": {
-    "supported": 0.1112,
-    "partly": 0.0312,
-    "contradicted": 0.7999,
-    "unsupported": 0.0576
+    "supported": 0.1091,
+    "partly": 0.0326,
+    "contradicted": 0.7976,
+    "unsupported": 0.0606
   },
   "first": {
     "decidedBy": "model",
-    "against": 0.7999,
+    "against": 0.7976,
     "verdict": "cant_tell",
-    "confidence": 0.7999,
+    "confidence": 0.7976,
     "passage": {
       "id": 1,
       "heading": "Abstract",
@@ -78,7 +78,7 @@
     "escalate": false,
     "reason": "Paper states improvement is over 2 BLEU, not over 4 BLEU.",
     "verdict": "contradicted",
-    "confidence": 0.7999,
+    "confidence": 0.7976,
     "passage": {
       "id": 1,
       "heading": "Abstract",

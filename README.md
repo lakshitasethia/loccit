@@ -37,6 +37,8 @@ On the outside exam the model answered 60% of the time and held back on the rest
 
 The model on its own misses many claims that twist a real finding. That is its main weakness. We have not yet measured how much the agent's second look helps.
 
+One model is never enough to call a claim contradicted. The agent has to agree, or the figures have to clash. The agent runs on about 45 free requests a day, shared by everyone. When they run out, unconfirmed contradictions are shown as "Can't tell".
+
 Every number comes from [`ml/results`](ml/results). [`ml/evaluate.py`](ml/evaluate.py) produces them, and the [model card](ml/MODEL_CARD.md) says more about the data and limits.
 
 ## How it is built

@@ -1,5 +1,6 @@
 import { escalate } from './agent'
 import { isCredit } from './claims'
+import { numbersConflict } from './core/numbers'
 import { topPassages } from './core/passages'
 import type { Decision, JudgeScores, Reference, Resolved, Source } from './core/types'
 import { decide } from './core/verdict'
@@ -18,8 +19,8 @@ export type Deps = {
   paper(r: Reference): Promise<{ found: Resolved | null; source: Source | null }>
   judge(pairs: { claim: string; passage: string }[]): Promise<JudgeScores[]>
   llm: Llm | null
-  /** True if one more LLM request fits today's free allowance. */
-  spendLlm(): Promise<boolean>
+  /** True if one more LLM request fits today's free allowance. Part of it is kept for urgent ones. */
+  spendLlm(urgent?: boolean): Promise<boolean>
 }
 
 const PASSAGES = 6
@@ -44,16 +45,21 @@ export async function checkCitation(job: Pick<Job, 'ref_key' | 'focus'>, d: Deps
     decision = backed ? { ...decision, escalate: false }
       : { ...decision, verdict: 'cant_tell', escalate: false, reason: 'This says what the authors did with the source, not what the source found, so there is nothing to confirm.' }
   }
-  if (decision.escalate && d.llm && (await d.spendLlm())) {
+  // A false accusation is the worst mistake here, so it takes two checks: our model, and the agent or a clash of figures.
+  const alone = (x: Decision) => x.verdict === 'contradicted' && x.decidedBy === 'model' && !numbersConflict(job.focus, x.passage?.text ?? '')
+  const urgent = alone(decision)
+  if ((decision.escalate || urgent) && d.llm && (await d.spendLlm(urgent))) {
     let first = true
     // Each further step of the agent also has to fit the allowance.
     const metered: Llm = async (m, t) => {
-      if (!first && !(await d.spendLlm())) throw new Error('Daily allowance reached')
+      if (!first && !(await d.spendLlm(urgent))) throw new Error('Daily allowance reached')
       first = false
       return d.llm!(m, t)
     }
     decision = await escalate(job.focus, source, decision, metered)
   }
+  if (alone(decision))
+    decision = { ...decision, verdict: 'cant_tell', reason: 'Our model thinks this passage may disagree with the claim, but no second check has confirmed it. Read it and decide.' }
   const { verdict, confidence, reason, passage, decidedBy } = decision
   return { verdict, confidence, reason, passage, decidedBy, source: about }
 }

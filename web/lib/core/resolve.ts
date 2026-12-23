@@ -38,10 +38,14 @@ function shortened(ref: Reference, title: string, authors: string[], year?: numb
     && !!ref.year && !!year && Math.abs(ref.year - year) <= 1
     && !!surname(ref.authors?.[0]) && surname(ref.authors?.[0]) === surname(authors[0])
 }
+/** Journals publish reviews and corrections as records of their own, named after the paper. */
+const ABOUT_A_PAPER = /^(peer )?(review|decision letter|author response|response|reply|correction|corrigendum|erratum|retraction|addendum|comment)( notice)? (for|to|of|on) /
+const isNotice = (title: string) => ABOUT_A_PAPER.test(words(title).join(' '))
 const yearsApart = (a?: number, b?: number) => !!(a && b && Math.abs(a - b) > MAX_YEAR_GAP)
 
 function samePaper(ref: Reference, title: string, year?: number, authors: string[] = []): boolean {
   if (ref.title && !sameTitle(ref.title, title) && !shortened(ref, title, authors, year)) return false
+  if (isNotice(title) && !isNotice(ref.title ?? ref.raw)) return false
   // With no parsed title, the full title must at least appear in the reference as written.
   if (!ref.title && !words(ref.raw).join(' ').includes(words(title).join(' '))) return false
   return !yearsApart(ref.year, year)

@@ -82,6 +82,40 @@ describe('runCheck', () => {
   })
 })
 
+describe('a contradiction takes two checks', () => {
+  const against: JudgeScores = { supported: 0.02, partly: 0.02, contradicted: 0.95, unsupported: 0.01 }
+  const says = (verdict: string, quote = 'Method improves results a lot') => async () => ({ content: JSON.stringify({ verdict, quote, reason: 'It says so.' }), toolCalls: [] })
+  const run = async (over: Partial<Deps>, claim?: (i: number) => string) => {
+    const m = memory(1, claim)
+    await runCheck(m.store, deps({ judge: async (p) => p.map(() => against), ...over }), { lanes: 1, untilMs: Date.now() + 9000 })
+    return m.final(0)
+  }
+  test('our model alone cannot accuse a paper', async () => {
+    const o = await run({})
+    expect(o.verdict).toBe('cant_tell')
+    expect(o.reason).toMatch(/may disagree/i)
+    expect(o.passage).toBeTruthy()
+  })
+  test('even a very sure model asks the agent, and agreement stands', async () => {
+    expect(await run({ llm: says('contradicted'), spendLlm: async () => true })).toMatchObject({ verdict: 'contradicted', decidedBy: 'agent' })
+  })
+  test('an agent that is down leaves it undecided', async () => {
+    expect((await run({ llm: async () => { throw new Error('429') }, spendLlm: async () => true })).verdict).toBe('cant_tell')
+  })
+  test('a clash of figures counts as the second check', async () => {
+    const o = await run({ paper: async (r) => ({ found: { title: r.title!, authors: [], url: 'https://arxiv.org/x', via: 'arxiv' }, source: text('Method improves results by 4%.') }) }, () => 'Method improves results by 40%')
+    expect(o.verdict).toBe('contradicted')
+  })
+  test('accusations may use the part of the allowance kept for them', async () => {
+    const asked: boolean[] = []
+    await run({ llm: says('contradicted'), spendLlm: async (urgent) => { asked.push(!!urgent); return true } })
+    expect(asked).toEqual([true])
+    asked.length = 0
+    await run({ judge: async (p) => p.map(() => unsure), llm: says('supported'), spendLlm: async (urgent) => { asked.push(!!urgent); return true } })
+    expect(asked).toEqual([false])
+  })
+})
+
 describe('rewriteClaims', () => {
   const items = [{ id: 1, sentence: 'LSTM [13] and gated recurrent [7] networks are state of the art.', focus: 'gated recurrent', source: 'Empirical evaluation of gated RNNs' }]
   test('uses the standalone wording', async () => {

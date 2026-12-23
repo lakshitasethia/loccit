@@ -20,6 +20,7 @@ flowchart LR
 5. **Judge.** Our model scores each passage: supported, partly, contradicted or not there.
 6. **Decide.** `lib/core/verdict.ts` turns the scores into one verdict. It is a plain function with no network calls, so it is easy to test.
 7. **Look again.** If the model is unsure, an agent searches the paper for itself, up to four steps. Its answer counts only if the words it quotes are really in the paper.
+8. **Confirm any accusation.** "Contradicted" needs our model plus either the agent or figures that clash. Without that, the answer is "Can't tell".
 
 ## Choices, and what each one costs
 
@@ -45,7 +46,7 @@ flowchart LR
 
 | If this fails | This happens |
 |---|---|
-| A paper database is down | The next one is tried. If fewer than two answer, the job is retried and never marked "not found" |
+| A paper database is down | The next one is tried. "Not found" needs a clear no from Crossref, arXiv and OpenAlex. Otherwise the job is retried |
 | A worker dies partway | Its job is picked up again after three minutes |
-| The free LLM is busy or used up | The model's own answer stands |
+| The free LLM is busy or used up | The model's own answer stands, except "contradicted", which becomes "Can't tell" |
 | The live connection drops | The page asks for updates every five seconds |

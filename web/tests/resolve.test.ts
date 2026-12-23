@@ -82,3 +82,13 @@ test('a shortened title is accepted when the first author and year agree, and on
   expect(await resolveReference(ref, fake(atom('Ankur P. Parikh')).http)).toMatchObject({ arxivId: '1606.01933' })
   expect(await resolveReference(ref, fake(atom('Mei Chen')).http)).toBeNull()
 })
+
+test('a published review or correction of a paper is not mistaken for the paper', async () => {
+  const title = 'Scite: a smart citation index that displays the context of citations and classifies their intent using deep learning'
+  const items = (...t: string[]) => json({ message: { items: t.map((x, i) => ({ title: [x], DOI: `10.1/${i}`, issued: { 'date-parts': [[2021]] }, author: [] })) } })
+  const ref = { key: 'a', raw: title, title, year: 2021 }
+  const both = await resolveReference(ref, fake({ ...quiet, 'api.crossref.org': items(`Review for "${title}"`, title) }).http)
+  expect(both?.doi).toBe('10.1/1')
+  for (const other of [`Review for "${title}"`, `Decision letter for "${title}"`, `Correction to: ${title}`])
+    expect(await resolveReference(ref, fake({ ...quiet, 'api.crossref.org': items(other) }).http)).toBeNull()
+})
