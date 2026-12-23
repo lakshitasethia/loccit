@@ -9,7 +9,48 @@
 ## Results
 
 <!-- results:start -->
+Scores are macro F1, from 0 to 1, for the model without the agent. The range is a 95% interval.
+
+| Exam | Before our training | After |
+|---|---|---|
+| Outside exam, 1,034 citations | 0.44 | **0.61** (0.58 to 0.64) |
+| Our own test set, 485 citations | 0.26 | **0.66** (0.61 to 0.71) |
+
+On the outside exam the model answered 60% of the time and held back on the rest. When it did answer:
+
+| It said | Times | It was right |
+|---|---|---|
+| Supported | 144 | 63% |
+| Contradicted | 55 | 86% |
+| Not there | 425 | 96% |
+
+**Outside exam (SciCiteVal)**
+
+| Answer | Precision | Recall | F1 | Rows |
+|---|---|---|---|---|
+| Supported | 0.57 | 0.51 | 0.54 | 302 |
+| Contradicted | 0.73 | 0.22 | 0.34 | 302 |
+| Not there | 0.91 | 0.97 | 0.94 | 430 |
+
+Calibration error: 0.143
+
+**Our own test set**
+
+| Answer | Precision | Recall | F1 | Rows |
+|---|---|---|---|---|
+| Supported | 0.71 | 0.63 | 0.67 | 177 |
+| Partly supported | 0.69 | 0.59 | 0.64 | 71 |
+| Contradicted | 0.51 | 0.65 | 0.57 | 72 |
+| Not there | 0.74 | 0.78 | 0.76 | 165 |
+
+Calibration error: 0.050
+
+**False alarms.** We paired 300 test claims with passages from other papers. The model called 97% of them "not there", which is correct. It was confident and wrong on 1%.
 <!-- results:end -->
+
+## Why this version
+
+We trained two models. This one adds reversed claims and unrelated passages. On our validation set it scored slightly lower than the first (0.63 against 0.65), which is within the noise. We chose it because it is much better on unrelated text, which is most of what the live site shows it: it was confident and wrong on 0.7%, against 4.3% for the first.
 
 ## Training data
 

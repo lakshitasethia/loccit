@@ -20,7 +20,7 @@ export default function NewCheck() {
           <h2 id="terms-h">Before you paste a draft</h2>
           <p>Parts of your text may go to free AI models, whose providers can keep what they receive. Do not paste anything confidential.</p>
           <p>Checks are private to whoever has the link, and are deleted after 30 days. You can delete one sooner from this device.</p>
-          <p>Each paper is checked up to its first 80 citations, and you can run 6 checks a day.</p>
+          <p>Each paper is checked up to its first 80 citations, and you can run 6 checks a day. Loccit runs on free plans, so it may be full on a busy day.</p>
         </section>
         <HistoryList />
       </main>

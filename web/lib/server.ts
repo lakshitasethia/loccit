@@ -25,7 +25,11 @@ export const http = safeHttp()
 
 /* ---------- limits ---------- */
 
-export const LIMITS = { checksPerDay: 6, attemptsPerDay: 30, everyoneChecks: 40, citationsPerCheck: 80, llmPerDay: 45, llmPerCheck: 8, textChars: 60_000, mcpPerDay: 40, everyoneMcp: 200 }
+// The free plan gives 4 hours of computing a month, and stops the site for up to 30 days when it runs out.
+// The judge needs about 2.7 seconds for a citation, so a typical paper costs under 3 minutes. 60 papers and
+// 50 tool calls a day come to about 3.8 hours.
+
+export const LIMITS = { checksPerDay: 6, attemptsPerDay: 30, everyoneChecks: 12, checksPerMonth: 60, citationsPerCheck: 80, llmPerDay: 45, llmPerCheck: 8, textChars: 60_000, mcpPerDay: 20, everyoneMcp: 50 }
 
 /** A daily hash, so usage can be limited without keeping anyone's address. */
 export function visitor(req: Request): string {
@@ -34,6 +38,12 @@ export function visitor(req: Request): string {
 }
 export const spend = async (who: string, kind: string, limit: number): Promise<boolean> =>
   ok(await db().rpc('spend', { p_who: who, p_kind: kind, p_limit: limit })) as boolean
+
+export async function checksThisMonth(): Promise<number> {
+  const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)
+  const days = ok(await db().from('usage').select('count').eq('who', 'everyone').eq('kind', 'check').gte('day', since)) as { count: number }[]
+  return days.reduce((n, d) => n + d.count, 0)
+}
 
 /* ---------- papers, read once and shared ---------- */
 

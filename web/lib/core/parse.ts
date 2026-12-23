@@ -248,5 +248,9 @@ export function parseArxivHtml(html: string): ParsedPaper {
   }
   const doc = root.querySelector('article') ?? root.querySelector('.ltx_document') ?? root
   walk(doc as HTMLElement)
-  return { title: squash(root.querySelector('.ltx_title_document')?.text ?? 'Untitled paper'), references, claims: b.claims, blocks: b.blocks }
+  // Some papers set their name as a logo, which leaves a stray colon at the front.
+  const titleIn = (sel: string) => squash(root.querySelector(sel)?.text ?? '').replace(/^[\s:;,.–—-]+/, '')
+  const [heading, tab] = [titleIn('.ltx_title_document'), titleIn('title')]
+  const title = (heading && tab.endsWith(heading) ? tab : heading) || 'Untitled paper'
+  return { title, references, claims: b.claims, blocks: b.blocks }
 }

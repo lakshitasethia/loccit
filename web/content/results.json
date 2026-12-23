@@ -1,0 +1,513 @@
+{
+  "name": "judge-v2",
+  "model": "judge-v2",
+  "base": "cross-encoder/nli-deberta-v3-small",
+  "temperature": 2.55,
+  "seconds_per_pair": 0.0636,
+  "sizes": {
+    "train": 6778,
+    "val": 535,
+    "test": 536
+  },
+  "val": {
+    "judge": {
+      "n": 481,
+      "accuracy": 0.64,
+      "macro_f1": 0.63,
+      "ci95": [
+        0.584,
+        0.671
+      ],
+      "ece": 0.044,
+      "per_class": {
+        "supported": {
+          "precision": 0.683,
+          "recall": 0.658,
+          "f1": 0.67,
+          "n": 196
+        },
+        "partly": {
+          "precision": 0.662,
+          "recall": 0.562,
+          "f1": 0.608,
+          "n": 80
+        },
+        "contradicted": {
+          "precision": 0.554,
+          "recall": 0.644,
+          "f1": 0.596,
+          "n": 87
+        },
+        "unsupported": {
+          "precision": 0.634,
+          "recall": 0.661,
+          "f1": 0.647,
+          "n": 118
+        }
+      },
+      "confusion": [
+        [
+          129,
+          23,
+          25,
+          19
+        ],
+        [
+          17,
+          45,
+          5,
+          13
+        ],
+        [
+          18,
+          0,
+          56,
+          13
+        ],
+        [
+          25,
+          0,
+          15,
+          78
+        ]
+      ]
+    },
+    "abstaining": {
+      "threshold": 0.6,
+      "when_it_says": {
+        "supported": {
+          "times": 115,
+          "right": 0.783
+        },
+        "contradicted": {
+          "times": 78,
+          "right": 0.603
+        },
+        "unsupported": {
+          "times": 99,
+          "right": 0.758
+        }
+      },
+      "answered": 0.607,
+      "accuracy_when_answered": 0.726
+    }
+  },
+  "test": {
+    "judge": {
+      "n": 485,
+      "accuracy": 0.68,
+      "macro_f1": 0.659,
+      "ci95": [
+        0.614,
+        0.707
+      ],
+      "ece": 0.05,
+      "per_class": {
+        "supported": {
+          "precision": 0.713,
+          "recall": 0.633,
+          "f1": 0.671,
+          "n": 177
+        },
+        "partly": {
+          "precision": 0.689,
+          "recall": 0.592,
+          "f1": 0.636,
+          "n": 71
+        },
+        "contradicted": {
+          "precision": 0.505,
+          "recall": 0.653,
+          "f1": 0.57,
+          "n": 72
+        },
+        "unsupported": {
+          "precision": 0.741,
+          "recall": 0.782,
+          "f1": 0.761,
+          "n": 165
+        }
+      },
+      "confusion": [
+        [
+          112,
+          19,
+          24,
+          22
+        ],
+        [
+          15,
+          42,
+          3,
+          11
+        ],
+        [
+          13,
+          0,
+          47,
+          12
+        ],
+        [
+          17,
+          0,
+          19,
+          129
+        ]
+      ]
+    },
+    "untuned": {
+      "n": 485,
+      "accuracy": 0.388,
+      "macro_f1": 0.258,
+      "ci95": [
+        0.225,
+        0.294
+      ],
+      "ece": 0.559,
+      "per_class": {
+        "supported": {
+          "precision": 0.613,
+          "recall": 0.107,
+          "f1": 0.183,
+          "n": 177
+        },
+        "partly": {
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "n": 71
+        },
+        "contradicted": {
+          "precision": 0.333,
+          "recall": 0.306,
+          "f1": 0.319,
+          "n": 72
+        },
+        "unsupported": {
+          "precision": 0.379,
+          "recall": 0.891,
+          "f1": 0.532,
+          "n": 165
+        }
+      },
+      "confusion": [
+        [
+          19,
+          0,
+          21,
+          137
+        ],
+        [
+          5,
+          0,
+          6,
+          60
+        ],
+        [
+          6,
+          0,
+          22,
+          44
+        ],
+        [
+          1,
+          0,
+          17,
+          147
+        ]
+      ]
+    },
+    "majority": {
+      "n": 485,
+      "accuracy": 0.34,
+      "macro_f1": 0.127,
+      "ci95": [
+        0.116,
+        0.138
+      ],
+      "ece": 0.66,
+      "per_class": {
+        "supported": {
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "n": 177
+        },
+        "partly": {
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "n": 71
+        },
+        "contradicted": {
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "n": 72
+        },
+        "unsupported": {
+          "precision": 0.34,
+          "recall": 1,
+          "f1": 0.508,
+          "n": 165
+        }
+      },
+      "confusion": [
+        [
+          0,
+          0,
+          0,
+          177
+        ],
+        [
+          0,
+          0,
+          0,
+          71
+        ],
+        [
+          0,
+          0,
+          0,
+          72
+        ],
+        [
+          0,
+          0,
+          0,
+          165
+        ]
+      ]
+    },
+    "abstaining": {
+      "threshold": 0.6,
+      "when_it_says": {
+        "supported": {
+          "times": 101,
+          "right": 0.782
+        },
+        "contradicted": {
+          "times": 61,
+          "right": 0.59
+        },
+        "unsupported": {
+          "times": 141,
+          "right": 0.801
+        }
+      },
+      "answered": 0.625,
+      "accuracy_when_answered": 0.752
+    }
+  },
+  "external": {
+    "dataset": "SciCiteVal",
+    "note": "Never trained on. The first model's weak score here led us to add reversed claims to training, so it is not a fully blind exam. It has no 'partly' label.",
+    "judge": {
+      "n": 1034,
+      "accuracy": 0.618,
+      "macro_f1": 0.606,
+      "ci95": [
+        0.579,
+        0.636
+      ],
+      "ece": 0.143,
+      "per_class": {
+        "supported": {
+          "precision": 0.572,
+          "recall": 0.51,
+          "f1": 0.539,
+          "n": 302
+        },
+        "contradicted": {
+          "precision": 0.733,
+          "recall": 0.219,
+          "f1": 0.337,
+          "n": 302
+        },
+        "unsupported": {
+          "precision": 0.913,
+          "recall": 0.974,
+          "f1": 0.943,
+          "n": 430
+        }
+      },
+      "confusion": [
+        [
+          154,
+          107,
+          21,
+          20
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          113,
+          103,
+          66,
+          20
+        ],
+        [
+          2,
+          6,
+          3,
+          419
+        ]
+      ]
+    },
+    "untuned": {
+      "n": 1034,
+      "accuracy": 0.525,
+      "macro_f1": 0.437,
+      "ci95": [
+        0.405,
+        0.469
+      ],
+      "ece": 0.424,
+      "per_class": {
+        "supported": {
+          "precision": 0.632,
+          "recall": 0.238,
+          "f1": 0.346,
+          "n": 302
+        },
+        "contradicted": {
+          "precision": 0.573,
+          "recall": 0.209,
+          "f1": 0.306,
+          "n": 302
+        },
+        "unsupported": {
+          "precision": 0.504,
+          "recall": 0.949,
+          "f1": 0.658,
+          "n": 430
+        }
+      },
+      "confusion": [
+        [
+          72,
+          0,
+          26,
+          204
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          41,
+          0,
+          63,
+          198
+        ],
+        [
+          1,
+          0,
+          21,
+          408
+        ]
+      ]
+    },
+    "majority": {
+      "n": 1034,
+      "accuracy": 0.416,
+      "macro_f1": 0.196,
+      "ci95": [
+        0.186,
+        0.206
+      ],
+      "ece": 0.584,
+      "per_class": {
+        "supported": {
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "n": 302
+        },
+        "contradicted": {
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "n": 302
+        },
+        "unsupported": {
+          "precision": 0.416,
+          "recall": 1,
+          "f1": 0.587,
+          "n": 430
+        }
+      },
+      "confusion": [
+        [
+          0,
+          0,
+          0,
+          302
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          302
+        ],
+        [
+          0,
+          0,
+          0,
+          430
+        ]
+      ]
+    },
+    "abstaining": {
+      "threshold": 0.6,
+      "when_it_says": {
+        "supported": {
+          "times": 144,
+          "right": 0.632
+        },
+        "contradicted": {
+          "times": 55,
+          "right": 0.855
+        },
+        "unsupported": {
+          "times": 425,
+          "right": 0.958
+        }
+      },
+      "answered": 0.603,
+      "accuracy_when_answered": 0.873
+    }
+  },
+  "by_source": {
+    "scifact": 0.722,
+    "healthver": 0.643,
+    "semanticcite": 0.602
+  },
+  "unrelated_test": {
+    "n": 300,
+    "called": {
+      "supported": 0.017,
+      "partly": 0.01,
+      "contradicted": 0.007,
+      "unsupported": 0.967
+    },
+    "sure_and_wrong": 0.007
+  },
+  "number_test": {
+    "n": 13,
+    "still_called_supported": 0.154,
+    "pairs": 13
+  }
+}

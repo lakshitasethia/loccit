@@ -49,7 +49,7 @@ function samePaper(ref: Reference, title: string, year?: number, authors: string
 
 const plain = (s?: string | null) => s?.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || undefined
 
-async function arxivPage(id: string, http: Http): Promise<Resolved | null> {
+export async function arxivPage(id: string, http: Http): Promise<Resolved | null> {
   const r = await http(`https://arxiv.org/abs/${id}`)
   if (r.status !== 200) return null
   const meta = parse(r.text).querySelectorAll('meta')

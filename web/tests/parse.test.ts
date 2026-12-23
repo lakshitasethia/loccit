@@ -103,3 +103,9 @@ test.skipIf(!existsSync(real))('reads a full real paper', () => {
   expect(p.references).toHaveLength(40)
   expect(p.claims.length).toBeGreaterThan(20)
 })
+
+test('a logo used as the first word of a title does not leave a stray colon', () => {
+  const page = (h1: string, t = '') => `<html><head><title>${t}</title></head><body><article><h1 class="ltx_title ltx_title_document">${h1}</h1></article></body></html>`
+  expect(parseArxivHtml(page('<img alt="[Uncaptioned image]"/><span>: </span>Checking Sources')).title).toBe('Checking Sources')
+  expect(parseArxivHtml(page('<img/>: Checking Sources', 'CiteCat: Checking Sources')).title).toBe('CiteCat: Checking Sources')
+})

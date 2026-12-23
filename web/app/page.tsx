@@ -5,6 +5,7 @@ import { LandingMotion } from '@/components/landing/motion'
 import { Mark } from '@/components/mark'
 import { ArxivForm } from '@/components/start-form'
 import example from '@/content/example.json'
+import sample from '@/content/sample.json'
 import results from '@/content/results.json'
 import type { Verdict } from '@/lib/core/types'
 import { VERDICTS } from '@/lib/verdicts'
@@ -39,6 +40,7 @@ export default function Home() {
             <h1 id="h">Does your source really say that?</h1>
             <p className="lede">Paste a paper. We open what it cites and find the line.</p>
             <ArxivForm />
+            <p><a href={`/check/${sample.id}`}>See a finished check</a></p>
           </div>
           <div className="door">
             <p className="door-claim quoted">{example.claim.replace(/\.$/, '')}</p>

@@ -3,7 +3,7 @@
   "truncation": {
     "direction": "Right",
     "max_length": 320,
-    "strategy": "OnlyFirst",
+    "strategy": "LongestFirst",
     "stride": 0
   },
   "padding": {

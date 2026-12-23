@@ -2,7 +2,8 @@ import { after } from 'next/server'
 import { z } from 'zod'
 import { fail, handOver, ownerKey, siteOrigin } from '@/lib/api'
 import { parseArxivHtml, parsePlain } from '@/lib/core/parse'
-import { createCheck, http, LIMITS, spend, visitor, work } from '@/lib/server'
+import { arxivPage } from '@/lib/core/resolve'
+import { checksThisMonth, createCheck, http, LIMITS, spend, visitor, work } from '@/lib/server'
 
 export const maxDuration = 300
 
@@ -24,7 +25,10 @@ async function read(body: z.infer<typeof Body>) {
     const page = await http(url).catch(() => null)
     if (page?.status !== 200) continue
     const paper = parseArxivHtml(page.text)
-    if (paper.claims.length) return { paper, kind: 'arxiv' as const, arxivId: id }
+    if (!paper.claims.length) continue
+    // arXiv's own record has the full title, even when the paper draws part of it as a logo.
+    const record = await arxivPage(id, http).catch(() => null)
+    return { paper: { ...paper, title: record?.title ?? paper.title }, kind: 'arxiv' as const, arxivId: id }
   }
   return { error: 'arXiv has no readable web version of this paper. Try pasting a section and its references instead.' }
 }
@@ -36,6 +40,7 @@ export async function POST(req: Request) {
   if (!(await spend(who, 'attempt', LIMITS.attemptsPerDay))) return fail(429, 'That is a lot of tries for one day. Please come back tomorrow.')
   const got = await read(parsed.data)
   if ('error' in got) return fail(422, got.error!)
+  if ((await checksThisMonth()) >= LIMITS.checksPerMonth) return fail(429, 'Loccit has used up this month’s free computing time. You can still read earlier checks.')
   if (!(await spend(who, 'check', LIMITS.checksPerDay))) return fail(429, `That is ${LIMITS.checksPerDay} checks today, the free limit. It resets at midnight UTC.`)
   if (!(await spend('everyone', 'check', LIMITS.everyoneChecks))) return fail(429, 'Loccit has used up today’s free allowance for everyone. It resets at midnight UTC.')
   const id = await createCheck(got.paper, got)

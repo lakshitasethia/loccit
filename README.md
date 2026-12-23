@@ -19,6 +19,20 @@ It makes mistakes. Open the source before you act on a verdict.
 ## How well it works
 
 <!-- results:start -->
+Scores are macro F1, from 0 to 1, for the model without the agent. The range is a 95% interval.
+
+| Exam | Before our training | After |
+|---|---|---|
+| Outside exam, 1,034 citations | 0.44 | **0.61** (0.58 to 0.64) |
+| Our own test set, 485 citations | 0.26 | **0.66** (0.61 to 0.71) |
+
+On the outside exam the model answered 60% of the time and held back on the rest. When it did answer:
+
+| It said | Times | It was right |
+|---|---|---|
+| Supported | 144 | 63% |
+| Contradicted | 55 | 86% |
+| Not there | 425 | 96% |
 <!-- results:end -->
 
 The model on its own misses many claims that twist a real finding. That is its main weakness. We have not yet measured how much the agent's second look helps.
