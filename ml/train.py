@@ -16,7 +16,8 @@ from transformers import AutoModelForSequenceClassification, AutoTokenizer, get_
 
 from data import LABELS, NEITHER, load_splits
 
-BASE = "cross-encoder/nli-deberta-v3-small"
+# A local copy in data/base is used when present, because the hub client can be slow.
+BASE = str(p) if (p := Path(__file__).parent / "data" / "base").exists() else "cross-encoder/nli-deberta-v3-small"
 MAX_LEN = 320
 RUNS = Path(__file__).parent / "runs"
 C, U = LABELS.index("contradicted"), LABELS.index("unsupported")
@@ -55,7 +56,7 @@ def loss_fn(logits, labels, weights):
 
 def encode(tok, rows):
     return tok([r["passage"] for r in rows], [r["claim"] for r in rows], truncation="only_first",
-               max_length=MAX_LEN, padding=True, return_tensors="pt")
+               max_length=MAX_LEN, padding=True, pad_to_multiple_of=64, return_tensors="pt")
 
 
 @torch.no_grad()
@@ -93,11 +94,15 @@ def main():
     data = load_splits()
     train, val = data["train"], data["val"]
     tok, model = build()
+    # The word embeddings are 98M of 142M parameters. Freezing them saves over a gigabyte and
+    # makes sense with only a few thousand examples.
+    for p in model.deberta.embeddings.parameters():
+        p.requires_grad = False
     model.to(device())
     counts = np.bincount([r["label"] for r in train if r["label"] != NEITHER], minlength=4)
     weights = torch.tensor((counts.sum() / (4 * counts)) ** 0.5, dtype=torch.float32, device=model.device)
-    decay = [p for n, p in model.named_parameters() if p.ndim > 1]
-    rest = [p for n, p in model.named_parameters() if p.ndim <= 1]
+    decay = [p for p in model.parameters() if p.requires_grad and p.ndim > 1]
+    rest = [p for p in model.parameters() if p.requires_grad and p.ndim <= 1]
     opt = torch.optim.AdamW([{"params": decay, "weight_decay": 0.01}, {"params": rest, "weight_decay": 0.0}], lr=args.lr)
     steps = len(train) // args.bs * args.epochs
     sched = get_linear_schedule_with_warmup(opt, steps // 10, steps)
@@ -118,7 +123,7 @@ def main():
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step(); sched.step(); opt.zero_grad(set_to_none=True)
             done += 1
-            if done % 100 == 0:
+            if done % 50 == 0 or done == 10:
                 print(f"step {done}/{steps} loss {loss.item():.3f} {done / (time.time() - t0):.2f} it/s", flush=True)
             if args.max_steps and done >= args.max_steps:
                 print(f"{done / (time.time() - t0):.2f} it/s of {steps} steps"); return

@@ -49,3 +49,21 @@ export type Source = {
   url: string
   sections: { heading: string; text: string }[]
 }
+
+export type Passage = { id: number; heading: string; text: string; score: number }
+
+export const LABELS = ['supported', 'partly', 'contradicted', 'unsupported'] as const
+export type JudgeLabel = (typeof LABELS)[number]
+/** Calibrated probabilities for one passage. */
+export type JudgeScores = Record<JudgeLabel, number>
+
+export type Verdict = 'supported' | 'partly' | 'contradicted' | 'not_in_source' | 'cant_tell' | 'not_found'
+
+export type Decision = {
+  verdict: Verdict
+  confidence: number
+  reason: string
+  passage?: Passage
+  decidedBy: 'model' | 'agent' | 'rule'
+  escalate: boolean
+}

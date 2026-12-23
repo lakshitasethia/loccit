@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { resolveReference, titleSimilarity } from '../lib/core/resolve'
+import { enrich, resolveReference, titleSimilarity } from '../lib/core/resolve'
 import type { Http } from '../lib/core/types'
 
 const json = (o: unknown, status = 200) => ({ status, text: JSON.stringify(o) })
@@ -56,4 +56,16 @@ test('when one database is rate limited the next is asked', async () => {
 test('if every database was unavailable it throws, so this is not reported as not found', async () => {
   const { http } = fake({ api: { status: 429, text: '' }, europepmc: { status: 503, text: '' } })
   await expect(resolveReference({ key: '1', raw: 'x', title: 'Sparse attention' }, http)).rejects.toThrow(/unavailable/)
+})
+
+test('one extra word makes a short title a different paper', async () => {
+  const { http } = fake({ 'api.crossref.org': crossref('Associative Long Short-Term Memory', 1997) })
+  expect(await resolveReference({ key: '1', raw: 'x', title: 'Long short-term memory', year: 1997 }, http)).toBeNull()
+})
+
+test('looking for an open copy never swaps in a different paper or year', async () => {
+  const atom = '<feed><entry><id>http://arxiv.org/abs/1602.03032v2</id><title>Long Short-Term Memory</title><published>2016-02-09</published></entry></feed>'
+  const { http } = fake({ 'export.arxiv.org': { status: 200, text: atom } })
+  const r = await enrich({ title: 'Long Short-Term Memory', year: 1997, authors: [], url: 'https://doi.org/10.1/x', via: 'crossref' }, http)
+  expect(r.arxivId).toBeUndefined()
 })
