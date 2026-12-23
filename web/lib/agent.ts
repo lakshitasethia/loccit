@@ -4,6 +4,8 @@ import type { Decision, Passage, Source, Verdict } from './core/types'
 import type { ChatMessage, Llm } from './llm'
 
 const MAX_STEPS = 4
+/** How far our own model must lean towards "contradicted" before the agent may say it. */
+const LEANS = 0.35
 const TOOL = {
   type: 'function',
   function: {
@@ -70,7 +72,11 @@ export async function escalate(claim: string, source: Source, first: Decision, l
       const relevant = terms(a.quote).filter((t) => about.has(t)).length >= Math.min(2, about.size)
       if (!passage || !relevant) return keep
       if (a.verdict !== 'contradicted' && numbersConflict(claim, a.quote)) return keep
-      return { ...agent, verdict: a.verdict, confidence: Math.max(first.confidence, 0.7), passage }
+      const shown = { ...passage, quote: a.quote.trim() }
+      // A false accusation is the worst mistake here, so it takes two checks: ours or a clash of figures, and the agent.
+      if (a.verdict === 'contradicted' && (first.against ?? 0) < LEANS && !numbersConflict(claim, a.quote))
+        return { ...keep, decidedBy: 'agent', verdict: 'cant_tell', passage: shown, reason: 'One of our two checks thinks this passage disagrees with the claim, and the other does not. Read it and decide.' }
+      return { ...agent, verdict: a.verdict, confidence: first.confidence, passage: shown }
     }
   } catch { /* quota reached or the service is down */ }
   return keep

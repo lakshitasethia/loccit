@@ -325,6 +325,7 @@ dependencies = [
     { name = "protobuf" },
     { name = "scikit-learn" },
     { name = "sentencepiece" },
+    { name = "tokenizers" },
     { name = "torch" },
     { name = "transformers" },
 ]
@@ -343,6 +344,7 @@ requires-dist = [
     { name = "protobuf" },
     { name = "scikit-learn" },
     { name = "sentencepiece" },
+    { name = "tokenizers", specifier = ">=0.23.3" },
     { name = "torch" },
     { name = "transformers" },
 ]

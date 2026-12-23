@@ -50,7 +50,8 @@ export type Source = {
   sections: { heading: string; text: string }[]
 }
 
-export type Passage = { id: number; heading: string; text: string; score: number }
+/** `quote` holds the exact words an agent relied on, once checked against the text. */
+export type Passage = { id: number; heading: string; text: string; score: number; quote?: string }
 
 export const LABELS = ['supported', 'partly', 'contradicted', 'unsupported'] as const
 export type JudgeLabel = (typeof LABELS)[number]
@@ -66,4 +67,6 @@ export type Decision = {
   passage?: Passage
   decidedBy: 'model' | 'agent' | 'rule'
   escalate: boolean
+  /** The judge's highest "contradicted" score, used to back up or overrule the agent. */
+  against?: number
 }

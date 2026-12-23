@@ -1,5 +1,5 @@
 import { after } from 'next/server'
-import { fail, handOver, ownerKey, same } from '@/lib/api'
+import { fail, handOver, ownerKey, same, siteOrigin } from '@/lib/api'
 import { db, getProgress, isId, spend } from '@/lib/server'
 
 type Ctx = { params: Promise<{ id: string }> }
@@ -10,7 +10,7 @@ export async function GET(req: Request, { params }: Ctx) {
   if (!citations?.length) return fail(404, 'No such check')
   // If the worker died, an open page restarts the work, at most a few times an hour per check.
   if (new URL(req.url).searchParams.has('nudge') && citations.some((c) => c.state !== 'done')) {
-    const origin = new URL(req.url).origin
+    const origin = siteOrigin(req)
     after(async () => { if (await spend(`${id}:${new Date().getUTCHours()}`, 'nudge', 12)) await handOver(origin, id) })
   }
   return Response.json({ citations }, { headers: { 'cache-control': 'no-store' } })

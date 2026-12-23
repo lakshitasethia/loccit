@@ -36,17 +36,28 @@ export function splitSentences(text: string): string[] {
   return joined
 }
 
-/** The clause a marker is attached to: from the previous marker up to this one. */
+const VERB = /\b(?:is|are|was|were|be|been|has|have|had|can|cannot|could|may|might|will|would|do|does|did|shows?|showed|reduces?|reduced|improves?|improved|increases?|increased|decreases?|decreased|uses?|used|achieves?|achieved|outperforms?|outperformed|reports?|reported|finds?|found|proposes?|proposed|introduces?|introduced|provides?|requires?|suggests?|suggested|demonstrates?|demonstrated|leads?|led|causes?|enables?|allows?|speeds?|learns?|reach(?:es|ed)?|remains?|helps?|helped|predicts?|predicted|affects?|affected|depends?|performs?|performed|produces?|yields?|yielded|gives?|gave|makes?|made)\b/i
+/** What follows a marker must open a new clause, or the text after it is still the same one. */
+const NEW_CLAUSE = /^\s*(?:[,;:]|(?:and|while|whereas|but)\b)/i
+
+/**
+ * The clause a marker is attached to: from the previous marker up to this one. A piece that
+ * cannot stand alone, such as a list item with no verb, is checked as the whole sentence.
+ */
 function focusFor(sentence: string): Record<string, string> {
   const marks = [...sentence.matchAll(MARK)]
   const focus: Record<string, string> = {}
+  const whole = visible(sentence.replace(MARK, ' '))
   let from = 0
+  let stood = true
   marks.forEach((m, i) => {
     const last = i === marks.length - 1
     let part = visible(sentence.slice(from, m.index).replace(MARK, ' '))
     if (last) part = visible(part + ' ' + sentence.slice(m.index! + m[0].length))
     part = part.replace(/^[\s,;:.–-]*(?:(?:and|while|whereas|but|or)\s+)?/i, '').replace(/[\s,;:([]+$/, '')
-    const clause = marks.length > 1 && part.split(' ').length >= 4 ? part : visible(sentence.replace(MARK, ' '))
+    const opens = i === 0 || (stood && NEW_CLAUSE.test(sentence.slice(from)))
+    stood = marks.length > 1 && opens && part.split(' ').length >= 4 && VERB.test(part)
+    const clause = stood ? part : whole
     for (const k of m[1].split('|')) focus[k] ??= clause
     from = m.index! + m[0].length
   })

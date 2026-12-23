@@ -10,7 +10,7 @@ const speaks = (s: JudgeScores) => Math.max(s.supported, s.partly, s.contradicte
 
 /** Turns the judge's scores for a source's best passages into one verdict. */
 export function decide(claim: string, passages: Passage[], scores: JudgeScores[], access: Source['access']): Decision {
-  const model = { decidedBy: 'model' as const }
+  const model = { decidedBy: 'model' as const, against: Math.max(0, ...scores.map((x) => x.contradicted)) }
   if (access === 'none' || !passages.length)
     return { verdict: 'cant_tell', confidence: 0, reason: 'No open copy of this source was available to read.', decidedBy: 'rule', escalate: false }
 

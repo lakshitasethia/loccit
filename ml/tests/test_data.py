@@ -1,6 +1,6 @@
 import random
 import pytest
-from data import LABELS, NEITHER, load_splits, number_swap, load_external
+from data import LABELS, NEITHER, direction_flip, load_external, load_splits, number_swap
 
 
 @pytest.fixture(scope="module")
@@ -52,3 +52,35 @@ def test_digits_inside_names_are_not_figures():
     for name in ["COVID-19 spreads by air", "GPT-3 is large", "IL-6 rises", "H1N1 returned", "a SARS-CoV-2 variant"]:
         assert number_swap(name, rng) is None
     assert "COVID-19" in number_swap("COVID-19 killed 40 people", rng)
+
+
+def test_direction_flip_reverses_meaning_and_keeps_case():
+    rng = random.Random(3)
+    assert direction_flip("Dropout increases accuracy", rng) == "Dropout decreases accuracy"
+    assert direction_flip("Higher doses were safe", rng) in ("Lower doses were safe", "Higher doses were not safe")
+    assert direction_flip("Metrics cannot provide estimates", rng) == "Metrics can provide estimates"
+    assert direction_flip("A study of mice", rng) is None
+
+
+def test_flipped_rows_only_come_from_supported_training_claims(splits):
+    train = [r for r in splits["train"] if r["source"] == "direction_flip"]
+    assert len(train) > 300
+    assert all(r["label"] == LABELS.index("contradicted") for r in train)
+    assert not any(r["source"] in ("direction_flip", "number_swap") for n in ("val", "test") for r in splits[n])
+
+
+def test_unrelated_passages_come_from_another_document_and_are_labelled_unsupported(splits):
+    rows = [r for r in splits["train"] if r["source"] == "unrelated"]
+    home = {}
+    for n in splits:
+        for r in splits[n]:
+            if r["source"] != "unrelated":
+                home.setdefault(r["claim"], set()).add(r["passage"])
+    assert len(rows) >= 700
+    assert all(r["label"] == LABELS.index("unsupported") for r in rows)
+    assert not any(r["passage"] in home.get(r["claim"], ()) for r in rows)
+
+
+def test_unrelated_training_passages_stay_inside_the_training_split(splits):
+    held_out = {r["passage"] for n in ("val", "test") for r in splits[n]}
+    assert not any(r["passage"] in held_out for r in splits["train"] if r["source"] == "unrelated")

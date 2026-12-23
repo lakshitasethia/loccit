@@ -1,0 +1,391 @@
+{
+  "model": "judge",
+  "base": "cross-encoder/nli-deberta-v3-small",
+  "temperature": 2.2,
+  "seconds_per_pair": 0.044,
+  "sizes": {
+    "train": 5238,
+    "val": 535,
+    "test": 536
+  },
+  "test": {
+    "judge": {
+      "n": 485,
+      "accuracy": 0.672,
+      "macro_f1": 0.65,
+      "ci95": [
+        0.601,
+        0.692
+      ],
+      "ece": 0.044,
+      "per_class": {
+        "supported": {
+          "precision": 0.699,
+          "recall": 0.655,
+          "f1": 0.676,
+          "n": 177
+        },
+        "partly": {
+          "precision": 0.643,
+          "recall": 0.634,
+          "f1": 0.638,
+          "n": 71
+        },
+        "contradicted": {
+          "precision": 0.512,
+          "recall": 0.583,
+          "f1": 0.545,
+          "n": 72
+        },
+        "unsupported": {
+          "precision": 0.737,
+          "recall": 0.745,
+          "f1": 0.741,
+          "n": 165
+        }
+      },
+      "confusion": [
+        [
+          116,
+          24,
+          17,
+          20
+        ],
+        [
+          14,
+          45,
+          2,
+          10
+        ],
+        [
+          16,
+          0,
+          42,
+          14
+        ],
+        [
+          20,
+          1,
+          21,
+          123
+        ]
+      ]
+    },
+    "untuned": {
+      "n": 485,
+      "accuracy": 0.388,
+      "macro_f1": 0.258,
+      "ci95": [
+        0.224,
+        0.292
+      ],
+      "ece": 0.559,
+      "per_class": {
+        "supported": {
+          "precision": 0.613,
+          "recall": 0.107,
+          "f1": 0.183,
+          "n": 177
+        },
+        "partly": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "n": 71
+        },
+        "contradicted": {
+          "precision": 0.333,
+          "recall": 0.306,
+          "f1": 0.319,
+          "n": 72
+        },
+        "unsupported": {
+          "precision": 0.379,
+          "recall": 0.891,
+          "f1": 0.532,
+          "n": 165
+        }
+      },
+      "confusion": [
+        [
+          19,
+          0,
+          21,
+          137
+        ],
+        [
+          5,
+          0,
+          6,
+          60
+        ],
+        [
+          6,
+          0,
+          22,
+          44
+        ],
+        [
+          1,
+          0,
+          17,
+          147
+        ]
+      ]
+    },
+    "majority": {
+      "n": 485,
+      "accuracy": 0.365,
+      "macro_f1": 0.134,
+      "ci95": [
+        0.123,
+        0.145
+      ],
+      "ece": 0.635,
+      "per_class": {
+        "supported": {
+          "precision": 0.365,
+          "recall": 1.0,
+          "f1": 0.535,
+          "n": 177
+        },
+        "partly": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "n": 71
+        },
+        "contradicted": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "n": 72
+        },
+        "unsupported": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "n": 165
+        }
+      },
+      "confusion": [
+        [
+          177,
+          0,
+          0,
+          0
+        ],
+        [
+          71,
+          0,
+          0,
+          0
+        ],
+        [
+          72,
+          0,
+          0,
+          0
+        ],
+        [
+          165,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "abstaining": {
+      "threshold": 0.6,
+      "answered": 0.604,
+      "accuracy_when_answered": 0.768
+    }
+  },
+  "external": {
+    "dataset": "SciCiteVal",
+    "note": "Never used for training or tuning. It has no 'partly' label.",
+    "judge": {
+      "n": 1034,
+      "accuracy": 0.554,
+      "macro_f1": 0.548,
+      "ci95": [
+        0.519,
+        0.579
+      ],
+      "ece": 0.126,
+      "per_class": {
+        "supported": {
+          "precision": 0.546,
+          "recall": 0.566,
+          "f1": 0.556,
+          "n": 302
+        },
+        "contradicted": {
+          "precision": 0.792,
+          "recall": 0.139,
+          "f1": 0.237,
+          "n": 302
+        },
+        "unsupported": {
+          "precision": 0.863,
+          "recall": 0.837,
+          "f1": 0.85,
+          "n": 430
+        }
+      },
+      "confusion": [
+        [
+          171,
+          100,
+          5,
+          26
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          133,
+          96,
+          42,
+          31
+        ],
+        [
+          9,
+          55,
+          6,
+          360
+        ]
+      ]
+    },
+    "untuned": {
+      "n": 1034,
+      "accuracy": 0.525,
+      "macro_f1": 0.437,
+      "ci95": [
+        0.405,
+        0.469
+      ],
+      "ece": 0.424,
+      "per_class": {
+        "supported": {
+          "precision": 0.632,
+          "recall": 0.238,
+          "f1": 0.346,
+          "n": 302
+        },
+        "contradicted": {
+          "precision": 0.573,
+          "recall": 0.209,
+          "f1": 0.306,
+          "n": 302
+        },
+        "unsupported": {
+          "precision": 0.504,
+          "recall": 0.949,
+          "f1": 0.658,
+          "n": 430
+        }
+      },
+      "confusion": [
+        [
+          72,
+          0,
+          26,
+          204
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          41,
+          0,
+          63,
+          198
+        ],
+        [
+          1,
+          0,
+          21,
+          408
+        ]
+      ]
+    },
+    "majority": {
+      "n": 1034,
+      "accuracy": 0.292,
+      "macro_f1": 0.151,
+      "ci95": [
+        0.14,
+        0.161
+      ],
+      "ece": 0.708,
+      "per_class": {
+        "supported": {
+          "precision": 0.292,
+          "recall": 1.0,
+          "f1": 0.452,
+          "n": 302
+        },
+        "contradicted": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "n": 302
+        },
+        "unsupported": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "n": 430
+        }
+      },
+      "confusion": [
+        [
+          302,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          302,
+          0,
+          0,
+          0
+        ],
+        [
+          430,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "abstaining": {
+      "threshold": 0.6,
+      "answered": 0.509,
+      "accuracy_when_answered": 0.827
+    }
+  },
+  "by_source": {
+    "scifact": 0.521,
+    "healthver": 0.494,
+    "semanticcite": 0.292
+  },
+  "number_test": {
+    "n": 13,
+    "still_called_supported": 0.231,
+    "pairs": 13
+  }
+}

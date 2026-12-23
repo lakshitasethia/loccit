@@ -17,12 +17,33 @@ export function isAllowedUrl(u: string): boolean {
 type Fetch = (url: string, init: RequestInit) => Promise<Response>
 
 /** The only way this app reaches the network for papers. Every hop is checked, not only the first. */
-export function safeHttp(fetcher: Fetch = fetch, { maxBytes = 12_000_000, timeoutMs = 20_000 } = {}): Http {
+/** arXiv asks automated clients for no more than one request every three seconds. */
+const GAP: Record<string, number> = { 'export.arxiv.org': 3000 }
+const nextSlot = new Map<string, number>()
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+async function waitTurn(host: string) {
+  if (!GAP[host]) return
+  const at = Math.max(Date.now(), nextSlot.get(host) ?? 0)
+  nextSlot.set(host, at + GAP[host])
+  if (at > Date.now()) await sleep(at - Date.now())
+}
+
+export function safeHttp(fetcher: Fetch = fetch, { maxBytes = 12_000_000, timeoutMs = 20_000, pace = 1 } = {}): Http {
   return async (start) => {
     let url = start
+    let retried = false
     for (let hop = 0; hop < 5; hop++) {
       if (!isAllowedUrl(url)) throw new Error(`Address not allowed: ${url.slice(0, 80)}`)
+      await waitTurn(new URL(url).host)
       const res = await fetcher(url, { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs), headers: { 'user-agent': 'Loccit/1.0 (citation checker)' } })
+      if (res.status === 429 && !retried) {
+        // One polite second try. After that the caller decides.
+        retried = true
+        await res.body?.cancel()
+        await sleep(Math.min(8000, (+(res.headers.get('retry-after') ?? 0) || 2) * 1000) * pace)
+        hop--
+        continue
+      }
       const next = res.status >= 300 && res.status < 400 && res.headers.get('location')
       if (next) { url = new URL(next, url).href; continue }
       if (+(res.headers.get('content-length') ?? 0) > maxBytes) throw new Error('Page too large')

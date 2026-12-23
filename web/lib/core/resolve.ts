@@ -30,10 +30,18 @@ function sameTitle(a: string, b: string): boolean {
   const missing = x.filter((w) => { const i = left.indexOf(w); if (i >= 0) left.splice(i, 1); return i < 0 }).length
   return Math.max(missing, left.length) <= Math.floor(Math.min(x.length, y.length) / 8) && titleSimilarity(a, b) >= SAME_PAPER
 }
+const surname = (s?: string) => words(s ?? '').at(-1)
+/** Reference lists often drop the end of a title. That is fine if the first author and year agree. */
+function shortened(ref: Reference, title: string, authors: string[], year?: number): boolean {
+  const [short, long] = [words(ref.title ?? ''), words(title)]
+  return short.length >= 3 && long.length > short.length && short.every((w, i) => w === long[i])
+    && !!ref.year && !!year && Math.abs(ref.year - year) <= 1
+    && !!surname(ref.authors?.[0]) && surname(ref.authors?.[0]) === surname(authors[0])
+}
 const yearsApart = (a?: number, b?: number) => !!(a && b && Math.abs(a - b) > MAX_YEAR_GAP)
 
-function samePaper(ref: Reference, title: string, year?: number): boolean {
-  if (ref.title && !sameTitle(ref.title, title)) return false
+function samePaper(ref: Reference, title: string, year?: number, authors: string[] = []): boolean {
+  if (ref.title && !sameTitle(ref.title, title) && !shortened(ref, title, authors, year)) return false
   // With no parsed title, the full title must at least appear in the reference as written.
   if (!ref.title && !words(ref.raw).join(' ').includes(words(title).join(' '))) return false
   return !yearsApart(ref.year, year)
@@ -132,8 +140,9 @@ const europePmc: Search = async (q, http) => {
 }
 
 /**
- * Finds the paper a reference points to. Null means the databases answered and none had it.
- * Throws if too few of them answered, so an outage is never reported as a missing paper.
+ * Finds the paper a reference points to. Null means the three main databases all answered and
+ * none had it. If one of them did not answer this throws, so an outage or a rate limit is
+ * never reported as a missing paper.
  */
 export async function resolveReference(ref: Reference, http: Http): Promise<Resolved | null> {
   if (ref.arxivId) {
@@ -141,14 +150,14 @@ export async function resolveReference(ref: Reference, http: Http): Promise<Reso
     if (hit) return samePaper({ ...ref, year: undefined }, hit.title) ? hit : null
   }
   const query = ref.title ?? ref.raw.slice(0, 200)
-  let answered = 0
+  const silent = new Set<Search>()
   for (const search of [crossref, arxivSearch, openalex, semanticScholar, europePmc]) {
     let found: Resolved[]
-    try { found = await search(query, http); answered++ } catch { continue }
-    const same = found.filter((f) => f.title && samePaper(ref, f.title, f.year))
+    try { found = await search(query, http) } catch { silent.add(search); continue }
+    const same = found.filter((f) => f.title && samePaper(ref, f.title, f.year, f.authors))
     if (same.length) return same.find((f) => f.arxivId || f.pmcid || f.abstract) ?? same[0]
   }
-  if (answered < 2) throw new Error('Paper databases are unavailable right now')
+  if ([crossref, arxivSearch, openalex].some((s) => silent.has(s))) throw new Error('Paper databases are unavailable right now')
   return null
 }
 

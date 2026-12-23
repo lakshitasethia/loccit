@@ -16,6 +16,7 @@ const crossref = (title: string, year: number, doi = '10.1/x') =>
   json({ message: { items: [{ title: [title], DOI: doi, issued: { 'date-parts': [[year]] }, author: [{ family: 'Lee', given: 'J' }] }] } })
 const openalex = (title: string, year: number) =>
   json({ results: [{ display_name: title, publication_year: year, authorships: [], ids: { openalex: 'https://openalex.org/W1' } }] })
+const quiet = { 'export.arxiv.org': { status: 200, text: '<feed></feed>' }, 'api.openalex.org': json({ results: [] }) }
 
 test('title similarity ignores case, punctuation and accents', () => {
   expect(titleSimilarity('Attention Is All You Need', 'attention is all you need.')).toBe(1)
@@ -38,13 +39,13 @@ test('an arXiv id that points to a different paper is not trusted', async () => 
 })
 
 test('a similar title is not accepted as the same paper', async () => {
-  const { http } = fake({ 'api.crossref.org': crossref('Dropout: An Effective Approach to Prevent Neural Networks from Overfitting', 2025) })
+  const { http } = fake({ ...quiet, 'api.crossref.org': crossref('Dropout: An Effective Approach to Prevent Neural Networks from Overfitting', 2025) })
   const r = await resolveReference({ key: '1', raw: 'x', title: 'Dropout: a simple way to prevent neural networks from overfitting', year: 2014 }, http)
   expect(r).toBeNull()
 })
 
 test('the same title from a very different year is not accepted', async () => {
-  const { http } = fake({ 'api.crossref.org': crossref('Sparse attention', 2009) })
+  const { http } = fake({ ...quiet, 'api.crossref.org': crossref('Sparse attention', 2009) })
   expect(await resolveReference({ key: '1', raw: 'x', title: 'Sparse attention', year: 2020 }, http)).toBeNull()
 })
 
@@ -59,7 +60,7 @@ test('if every database was unavailable it throws, so this is not reported as no
 })
 
 test('one extra word makes a short title a different paper', async () => {
-  const { http } = fake({ 'api.crossref.org': crossref('Associative Long Short-Term Memory', 1997) })
+  const { http } = fake({ ...quiet, 'api.crossref.org': crossref('Associative Long Short-Term Memory', 1997) })
   expect(await resolveReference({ key: '1', raw: 'x', title: 'Long short-term memory', year: 1997 }, http)).toBeNull()
 })
 
@@ -68,4 +69,16 @@ test('looking for an open copy never swaps in a different paper or year', async 
   const { http } = fake({ 'export.arxiv.org': { status: 200, text: atom } })
   const r = await enrich({ title: 'Long Short-Term Memory', year: 1997, authors: [], url: 'https://doi.org/10.1/x', via: 'crossref' }, http)
   expect(r.arxivId).toBeUndefined()
+})
+
+test('if a main database never answered, the paper is not reported as missing', async () => {
+  const { http } = fake({ ...quiet, 'api.crossref.org': json({ message: { items: [] } }), 'export.arxiv.org': { status: 429, text: '' }, europepmc: json({}) })
+  await expect(resolveReference({ key: '1', raw: 'x', title: 'Sparse attention' }, http)).rejects.toThrow(/unavailable/)
+})
+
+test('a shortened title is accepted when the first author and year agree, and only then', async () => {
+  const atom = (author: string) => ({ ...quiet, 'api.crossref.org': json({ message: { items: [] } }), 'export.arxiv.org': { status: 200, text: `<feed><entry><id>http://arxiv.org/abs/1606.01933v2</id><title>A Decomposable Attention Model for Natural Language Inference</title><published>2016-06-06</published><author><name>${author}</name></author></entry></feed>` } })
+  const ref = { key: '1', raw: 'x', title: 'A decomposable attention model', year: 2016, authors: ['Ankur Parikh', 'Oscar Täckström'] }
+  expect(await resolveReference(ref, fake(atom('Ankur P. Parikh')).http)).toMatchObject({ arxivId: '1606.01933' })
+  expect(await resolveReference(ref, fake(atom('Mei Chen')).http)).toBeNull()
 })

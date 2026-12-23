@@ -54,3 +54,13 @@ test('with nothing to read, access is none', async () => {
   const http: Http = async (url) => ({ url, status: 404, text: '' })
   expect((await fetchSource(base, http)).access).toBe('none')
 })
+
+test('a rate limit gets one second try, then is passed on', async () => {
+  let calls = 0
+  const http = safeHttp(async () => new Response('', { status: ++calls < 2 ? 429 : 200 }), { pace: 0 })
+  expect((await http('https://api.crossref.org/works')).status).toBe(200)
+  const busy = safeHttp(async () => { calls++; return new Response('', { status: 429 }) }, { pace: 0 })
+  calls = 0
+  expect((await busy('https://api.crossref.org/works')).status).toBe(429)
+  expect(calls).toBe(2)
+})

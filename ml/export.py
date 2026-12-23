@@ -1,5 +1,6 @@
-"""Packs the trained judge for a small CPU function: ONNX, 8-bit weights, plus calibration."""
+"""Packs the trained judge for a small CPU function: ONNX, an 8-bit word table, plus calibration."""
 import argparse
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -15,11 +16,13 @@ from data import LABELS, load_external, load_splits
 from train import MAX_LEN, RUNS, encode
 
 HERE = Path(__file__).parent
+PART = 45_000_000
+RELEASE = "https://github.com/lakshitasethia/loccit/releases/download/judge-v1/"
 
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument("--name", default="judge")
+    a.add_argument("--name", default="judge-v2")
     args = a.parse_args()
     src, out, tmp = RUNS / args.name, HERE.parent / "judge" / "model", HERE / "runs" / "onnx"
     out.mkdir(parents=True, exist_ok=True); tmp.mkdir(parents=True, exist_ok=True)
@@ -35,14 +38,25 @@ def main():
             return self.m(input_ids=input_ids, attention_mask=attention_mask).logits
 
     axes = {n: {0: "batch", 1: "seq"} for n in names} | {"logits": {0: "batch"}}
-    torch.onnx.export(Wrap(model), tuple(x[n] for n in names), str(tmp / "full.onnx"), input_names=names, output_names=["logits"], dynamic_axes=axes, opset_version=17, dynamo=False)
-    quantize_dynamic(tmp / "full.onnx", out / "model.onnx", weight_type=QuantType.QInt8, per_channel=True)
+    torch.onnx.export(Wrap(model).eval(), tuple(x[n] for n in names), str(tmp / "full.onnx"), input_names=names, output_names=["logits"], dynamic_axes=axes, opset_version=17, dynamo=False)
+    small_path = tmp / "small.onnx"
+    # Only the word table is compressed. Compressing the attention layers too would save another
+    # 100 MB, but in testing it changed 9 to 19% of the answers.
+    quantize_dynamic(tmp / "full.onnx", small_path, weight_type=QuantType.QInt8, op_types_to_quantize=["Gather"])
+    for old in out.glob("model.onnx.part-*"):
+        old.unlink()
+    blob, files = small_path.read_bytes(), []
+    for i, start in enumerate(range(0, len(blob), PART)):
+        part = out / f"model.onnx.part-{i:02d}"
+        part.write_bytes(blob[start:start + PART])
+        files.append(dict(name=part.name, sha256=hashlib.sha256(part.read_bytes()).hexdigest()))
+    (out / "manifest.json").write_text(json.dumps(dict(base=RELEASE, files=files), indent=2))
     shutil.copy(src / "tokenizer.json", out / "tokenizer.json")
     T = json.loads((HERE / "results" / f"{args.name}.json").read_text())["temperature"]
     (out / "config.json").write_text(json.dumps(dict(labels=LABELS, temperature=T, max_len=MAX_LEN)))
 
     rows = load_splits()["test"][:150] + load_external()[:150]
-    s = ort.InferenceSession(str(out / "model.onnx"), providers=["CPUExecutionProvider"])
+    s = ort.InferenceSession(str(small_path), providers=["CPUExecutionProvider"])
     same = 0
     for i in range(0, len(rows), 10):
         b = encode(tok, rows[i:i + 10])
@@ -50,8 +64,8 @@ def main():
             full = model(input_ids=b["input_ids"], attention_mask=b["attention_mask"]).logits.numpy().argmax(-1)
         small = s.run(None, {n: b[n].numpy() for n in names})[0].argmax(-1)
         same += int((full == small).sum())
-    print(f"size {(out / 'model.onnx').stat().st_size / 1e6:.0f} MB, agreement {same / len(rows):.3f}")
-    (HERE / "results" / f"{args.name}-export.json").write_text(json.dumps(dict(agreement=round(same / len(rows), 3), n=len(rows), mb=round((out / 'model.onnx').stat().st_size / 1e6))))
+    print(f"size {small_path.stat().st_size / 1e6:.0f} MB, agreement {same / len(rows):.3f}")
+    (HERE / "results" / f"{args.name}-export.json").write_text(json.dumps(dict(agreement=round(same / len(rows), 3), n=len(rows), mb=round(small_path.stat().st_size / 1e6))))
 
 
 if __name__ == "__main__":

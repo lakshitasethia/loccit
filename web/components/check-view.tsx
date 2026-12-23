@@ -153,7 +153,7 @@ function Evidence({ c, check }: { c: Citation; check: Check }) {
   const ref = check.refs.find((r) => r.key === c.refKey)
   if (c.state !== 'done' || !c.verdict)
     return <section className="proof"><h2 className="proof-verdict waiting">Still reading this one</h2><p className="proof-source">{ref?.title ?? ref?.raw}</p></section>
-  const parts = c.passage && spotlight(c.passage.text, c.focus)
+  const parts = c.passage && spotlight(c.passage, c.focus)
   return (
     <section className="proof">
       <h2 className={`proof-verdict v-${c.verdict}`}><Mark verdict={c.verdict} size={26} />{VERDICTS[c.verdict].label}</h2>
@@ -207,7 +207,7 @@ function Tools({ check, citations, step }: { check: Check; citations: Citation[]
     const line = (s?: string | null) => (s ?? '').replace(/\s+/g, ' ').trim()
     const rows = citations.filter((c) => c.verdict).sort((a, b) => RANK.get(a.verdict!)! - RANK.get(b.verdict!)!)
     const md = [`# Citation check: ${check.title}`, '', `${citations.length} citations. Made with Loccit, which makes mistakes. Open the source before acting on a verdict.`, '',
-      ...rows.flatMap((c) => [`## ${VERDICTS[c.verdict!].label}`, '', `Claim: ${line(c.focus)}`, '', `Source: ${line(c.source?.title ?? check.refs.find((r) => r.key === c.refKey)?.raw)} ${c.source?.url ?? ''}`, '', `Why: ${line(c.reason)}`, '', ...(c.passage ? [`> ${line(spotlight(c.passage.text, c.focus)[1])}`, ''] : [])])].join('\n')
+      ...rows.flatMap((c) => [`## ${VERDICTS[c.verdict!].label}`, '', `Claim: ${line(c.focus)}`, '', `Source: ${line(c.source?.title ?? check.refs.find((r) => r.key === c.refKey)?.raw)} ${c.source?.url ?? ''}`, '', `Why: ${line(c.reason)}`, '', ...(c.passage ? [`> ${line(spotlight(c.passage, c.focus)[1])}`, ''] : [])])].join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([md], { type: 'text/markdown' }))
     a.download = 'loccit-report.md'

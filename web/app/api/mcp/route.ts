@@ -12,7 +12,7 @@ async function handle(req: Request) {
     check: (claim, ref) => checkCitation({ ref_key: ref.key, focus: claim }, depsFor([ref], `mcp:${who}`)),
     paper: readPaper,
     report: getCheck,
-    allow: () => spend(who, 'mcp', LIMITS.mcpPerDay),
+    allow: async () => (await spend(who, 'mcp', LIMITS.mcpPerDay)) && (await spend('everyone', 'mcp', LIMITS.everyoneMcp)),
   })
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
   await server.connect(transport)

@@ -11,6 +11,17 @@ export function same(a: string, b: string): boolean {
 /** Given only to whoever made a check. A share link lets others read it, not delete it. */
 export const ownerKey = (id: string) => createHmac('sha256', process.env.WORK_SECRET!).update(`owner:${id}`).digest('hex').slice(0, 40)
 
+/**
+ * Our own address. It comes from settings because the worker secret is sent there, and the
+ * host named by a request can be chosen by whoever sent it.
+ */
+export function siteOrigin(req: Request): string {
+  const set = process.env.NEXT_PUBLIC_SITE_URL
+  if (set) return new URL(set).origin
+  if (process.env.NODE_ENV === 'production') throw new Error('Missing setting NEXT_PUBLIC_SITE_URL')
+  return new URL(req.url).origin
+}
+
 /** Hands unfinished work to a fresh function, because each one may only run for five minutes. */
 export async function handOver(origin: string, id: string) {
   await fetch(`${origin}/api/work`, {

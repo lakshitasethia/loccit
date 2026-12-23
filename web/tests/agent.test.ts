@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { chat, type ChatReply } from '../lib/llm'
+import { chat, type ChatReply, type Llm } from '../lib/llm'
 import { escalate } from '../lib/agent'
+import { spotlight } from '../lib/evidence'
 import type { Decision, Source } from '../lib/core/types'
 
 const source: Source = {
@@ -68,4 +69,31 @@ describe('second look', () => {
     await escalate(claim, source, before, llm)
     expect(asked.length).toBeLessThanOrEqual(4)
   })
+})
+
+test('the agent never gains a confidence figure that nobody measured', async () => {
+  const quote = source.sections[0].text
+  const llm: Llm = async () => ({ content: JSON.stringify({ verdict: 'supported', quote, reason: 'It says so.' }), toolCalls: [] })
+  const r = await escalate(quote, source, before, llm)
+  expect(r.decidedBy).toBe('agent')
+  expect(r.confidence).toBe(before.confidence)
+})
+
+describe('a claim is called contradicted only when two checks agree', () => {
+  const weak = { verdict: 'contradicted', quote: 'Dropout improves translation quality', reason: 'It is weaker than claimed.' }
+  const plain = 'Dropout improves translation quality on every language pair'
+  test('the agent alone is not enough', async () => {
+    const d = await escalate(plain, source, { ...before, against: 0.1 }, script(say(weak)).llm)
+    expect(d.verdict).toBe('cant_tell')
+    expect(d.passage?.heading).toBe('Results')
+  })
+  test('it stands when our model leans the same way', async () => {
+    expect((await escalate(plain, source, { ...before, against: 0.5 }, script(say(weak)).llm)).verdict).toBe('contradicted')
+  })
+})
+test('the quote the agent relied on is kept for highlighting', async () => {
+  const quote = 'improves translation quality by 0.4 BLEU points'
+  const d = await escalate(claim, source, before, script(say({ verdict: 'contradicted', quote, reason: 'x' })).llm)
+  expect(d.passage?.quote).toBe(quote)
+  expect(spotlight(d.passage!, claim)[1]).toBe(quote)
 })

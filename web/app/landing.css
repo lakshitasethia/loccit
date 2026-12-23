@@ -1,0 +1,100 @@
+/* Landing page only. Tokens live in globals.css. */
+.nav-wide { display: none; }
+@media (min-width: 56rem) { .nav-wide { display: inline-block; } }
+
+.lede { font-size: var(--text-lede); line-height: 1.4; max-width: 34ch; }
+
+/* Hero. The door is sized from the smaller of width and height so it never meets the form. */
+.hero { position: relative; display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); align-items: center; gap: 2rem clamp(2rem, 5vw, 5rem); max-width: 96rem; min-height: 100svh; margin: calc(-1 * var(--nav-h)) auto 0; padding: calc(var(--nav-h) + 1rem) var(--gutter) 1.5rem; }
+.hero-text { display: grid; gap: 1.5rem; }
+.door { display: grid; gap: 1.25rem; justify-items: center; }
+.door-claim { max-width: 26ch; font-size: var(--text-lede); line-height: 1.45; text-align: right; justify-self: end; }
+.door svg { height: min(68svh, 46vw); width: auto; overflow: visible; justify-self: end; margin-right: calc(-1 * max(var(--gutter), (100vw - 96rem) / 2 + var(--gutter)) - 3vw); }
+.door-fill { fill: var(--color-mark); }
+.door-digit { font: 800 300px/1 var(--font-display); fill: var(--color-on-mark); }
+
+/* The source, on the far side of the bracket. */
+.source { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2rem clamp(2rem, 6vw, 6rem); align-items: center; padding: clamp(2rem, 6vw, 5rem); background: var(--color-mark); color: var(--color-on-mark); }
+.source h2 { font-size: var(--text-h3); }
+.source-page { display: grid; gap: 1.5rem; }
+.source-line { position: relative; isolation: isolate; font-size: clamp(1.5rem, 1rem + 2.1vw, 2.625rem); line-height: 1.35; max-width: 24ch; }
+.source-swipe { position: absolute; z-index: -1; inset: auto 0 -0.35rem; height: 6px; background: var(--color-on-mark); transform-origin: left; }
+.greek { display: grid; gap: 0.8rem; }
+.greek i { height: 3px; background: var(--color-on-mark); opacity: 0.28; }
+.greek i:last-child { width: 62%; }
+.source-verdict { display: grid; gap: 1rem; }
+.source-verdict p { max-width: 36ch; }
+.source-word { display: flex; align-items: center; gap: 1rem; font: 800 clamp(2rem, 1rem + 2.6vw, 3.25rem)/1 var(--font-display); letter-spacing: -0.02em; }
+.source .mark { color: inherit; }
+/* With motion on, the source waits behind the hero and fills the screen. */
+.fx .hero { max-width: none; padding-inline: max(var(--gutter), (100% - 96rem) / 2 + var(--gutter)); overflow: clip; }
+.fx .source { position: absolute; inset: 0; z-index: 3; padding-inline: max(var(--gutter), (100% - var(--page)) / 2 + var(--gutter)); background: none; }
+.fx .door { position: relative; z-index: 2; }
+
+/* Six answers */
+.answers { max-width: var(--page); margin-inline: auto; padding: clamp(4rem, 10vw, 8rem) var(--gutter); }
+.answers h2 { max-width: 20ch; padding-bottom: 2.5rem; }
+.answer { display: grid; grid-template-columns: 5.5rem minmax(0, 5fr) minmax(0, 4fr); align-items: center; gap: 1rem 1.5rem; padding: 1.1rem 0; border-top: 1px solid var(--color-rule); }
+.answer h3 { font: 800 clamp(1.75rem, 1rem + 3.2vw, 3.5rem)/1.05 var(--font-display); letter-spacing: -0.02em; }
+
+/* Steps: one long yellow strip, moving right to left */
+.steps { background: var(--color-mark); color: var(--color-on-mark); overflow: clip; }
+.steps-rail { display: grid; gap: 3rem; padding: clamp(3.5rem, 8vw, 6rem) var(--gutter); }
+.steps h2 { max-width: 14ch; }
+.steps article { display: grid; align-content: start; gap: 1rem; }
+.steps h3 { font: 800 clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem)/1.1 var(--font-display); }
+.steps article > p { font-size: 1.1875rem; }
+.steps .big { font: 800 clamp(5rem, 12vw, 10rem)/0.9 var(--font-display); letter-spacing: -0.05em; }
+.steps article .agent { font-size: clamp(1.75rem, 1.2rem + 1.5vw, 2.375rem); line-height: 1.3; }
+.headings { padding: 0; list-style: none; display: grid; gap: 0.15rem; font: 400 1.1875rem/1.6 var(--font-paper); }
+.headings li { opacity: 0.72; }
+.headings .read { opacity: 1; font-weight: 600; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.2em; }
+.bar { display: block; flex: 1; height: 1.1rem; }
+.bar i { display: block; height: 100%; background: currentColor; transform-origin: left; }
+.scores { display: grid; gap: 0.75rem; }
+.scores dd, .rivals dd { display: flex; align-items: center; gap: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (min-width: 56rem) {
+  .fx .steps-rail { display: flex; align-items: center; gap: clamp(4rem, 9vw, 9rem); width: max-content; height: 100svh; padding-block: 5rem 2rem; padding-inline: max(var(--gutter), (100vw - var(--page)) / 2) 14vw; }
+  .fx .steps h2 { width: 9ch; font-size: clamp(3rem, 6vw, 5.5rem); }
+  .fx .steps article { width: 30rem; }
+}
+
+/* Results */
+.results { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem clamp(2rem, 7vw, 7rem); align-items: start; max-width: var(--page); margin-inline: auto; padding: clamp(4.5rem, 11vw, 9rem) var(--gutter); }
+.results-head { display: grid; gap: 1.25rem; }
+.results h2 { font-size: var(--text-h1); }
+.rivals { display: grid; gap: 1.25rem; }
+.rivals dl { display: grid; gap: 1.1rem; }
+.rivals dt { padding-bottom: 0.2rem; }
+.rivals .bar { color: var(--color-rule); }
+.rivals .ours .bar { color: var(--color-blue); }
+.rivals .ours dt { font-weight: 600; }
+
+/* MCP */
+.mcp { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2rem clamp(2rem, 7vw, 7rem); align-items: center; max-width: var(--page); margin-inline: auto; padding: 0 var(--gutter) clamp(4.5rem, 11vw, 9rem); }
+.mcp > div { display: grid; gap: 1.25rem; }
+pre { padding: 1.75rem; overflow-x: auto; background: var(--color-tint); border-radius: var(--radius); font: 400 1rem/1.8 var(--font-code); }
+
+.reply { grid-column: 1 / -1; background: none; border: 2px solid var(--color-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.last { display: grid; justify-items: start; gap: 2rem; max-width: var(--page); margin-inline: auto; padding: 0 var(--gutter) clamp(5rem, 12vw, 10rem); }
+.last h2 { font-size: clamp(3rem, 1rem + 9vw, 9rem); line-height: 0.98; letter-spacing: -0.03em; max-width: 12ch; }
+
+/* Opening */
+.loader { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: var(--gutter); background: var(--color-paper); }
+.loader p { position: relative; isolation: isolate; width: fit-content; max-width: none; font: 400 clamp(0.9375rem, 0.4rem + 1.9vw, 1.75rem)/1.75 var(--font-paper); }
+.loader s { position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: var(--color-red); transform: scaleX(0); transform-origin: left; }
+.loader .kept s { top: 0.12em; height: auto; bottom: 0.12em; z-index: -1; background: var(--color-mark); }
+.loader .kept { color: var(--color-ink); }
+
+@media (max-width: 56rem) {
+  .hero { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 1.75rem; }
+  .door { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1rem; }
+  .door-claim { text-align: left; justify-self: start; font-size: var(--text-body); }
+  .door svg { height: min(30svh, 56vw); }
+  .source, .results, .mcp { grid-template-columns: minmax(0, 1fr); }
+  .fx .source { align-content: center; }
+  .answer { grid-template-columns: 3rem minmax(0, 1fr); }
+  .answer .mark { width: 36px; height: 36px; }
+  .answer p { grid-column: 2; }
+}

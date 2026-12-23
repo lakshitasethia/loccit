@@ -15,7 +15,7 @@ import torch
 from sklearn.metrics import confusion_matrix, f1_score, precision_recall_fscore_support
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from data import LABELS, NEITHER, load_external, load_splits, swapped_rows
+from data import LABELS, NEITHER, load_external, load_splits, swapped_rows, unrelated_rows
 from train import BASE, RUNS, device, predict
 
 HERE = Path(__file__).parent
@@ -69,7 +69,8 @@ def abstaining(probs, rows, threshold=0.6):
     """What a user sees: how often it answers, and how often it is right when it does."""
     y = np.array([r["label"] for r in rows])
     m = (y != NEITHER) & (probs.max(-1) >= threshold)
-    return dict(threshold=threshold, answered=round(float(m.sum() / (y != NEITHER).sum()), 3),
+    said = {LABELS[k]: dict(times=int((probs[m].argmax(-1) == k).sum()), right=round(float((y[m][probs[m].argmax(-1) == k] == k).mean()), 3)) for k in range(4) if (probs[m].argmax(-1) == k).any()}
+    return dict(threshold=threshold, when_it_says=said, answered=round(float(m.sum() / (y != NEITHER).sum()), 3),
                 accuracy_when_answered=round(float((probs[m].argmax(-1) == y[m]).mean()), 3))
 
 
@@ -86,7 +87,7 @@ def untuned(rows):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument("--name", default="judge")
+    a.add_argument("--name", default="judge-v2")
     args = a.parse_args()
     split, ext = load_splits(), SHORT(load_external())
     val, test = split["val"], split["test"]
@@ -102,6 +103,8 @@ def main():
     swaps = swapped_rows(test, random.Random(99))
     pairs = [(s, next(r for r in test if r["doc"] == s["doc"] and r["passage"] == s["passage"] and r["label"] == 0)) for s in swaps]
     ps = prob(swaps) if swaps else np.zeros((0, 4))
+    far = unrelated_rows(test, random.Random(7), 300)
+    pf = prob(far)
     base_test, base_ext = untuned(test), untuned(ext)
     top = Counter(r["label"] for r in split["train"] if r["label"] != NEITHER).most_common(1)[0][0]
     guess = lambda rows: np.eye(4)[[top] * len(rows)]
@@ -109,17 +112,21 @@ def main():
     out = dict(
         model=args.name, base="cross-encoder/nli-deberta-v3-small", temperature=round(T, 2), seconds_per_pair=round(secs / (len(test) + len(ext)), 4),
         sizes={k: len(v) for k, v in split.items()},
+        val=dict(judge=report(softmax(vl / T), val, allc), abstaining=abstaining(softmax(vl / T), val)),
         test=dict(judge=report(ptest, test, allc), untuned=report(base_test, test, allc), majority=report(guess(test), test, allc), abstaining=abstaining(ptest, test)),
-        external=dict(dataset="SciCiteVal", note="Never used for training or tuning. It has no 'partly' label.",
+        external=dict(dataset="SciCiteVal", note="Never trained on. The first model's weak score here led us to add reversed claims to training, so it is not a fully blind exam. It has no 'partly' label.",
                       judge=report(pext, ext, extc), untuned=report(base_ext, ext, extc), majority=report(guess(ext), ext, extc), abstaining=abstaining(pext, ext)),
-        by_source={s: report(ptest[[i for i, r in enumerate(test) if r["source"] == s]], [r for r in test if r["source"] == s], allc)["macro_f1"] for s in ("scifact", "healthver", "semanticcite")},
+        by_source={s: report(ptest[[i for i, r in enumerate(test) if r["source"] == s]], [r for r in test if r["source"] == s], sorted({r["label"] for r in test if r["source"] == s and r["label"] != NEITHER}))["macro_f1"] for s in ("scifact", "healthver", "semanticcite")},
+        unrelated_test=dict(n=len(far), called={LABELS[k]: round(float((pf.argmax(-1) == k).mean()), 3) for k in range(4)},
+                            sure_and_wrong=round(float(((pf.argmax(-1) != 3) & (pf.max(-1) >= 0.6)).mean()), 3)),
         number_test=dict(n=len(swaps), still_called_supported=round(float((ps.argmax(-1) == 0).mean()), 3) if swaps else None, pairs=len(pairs)))
     (HERE / "results").mkdir(exist_ok=True)
     (HERE / "results" / f"{args.name}.json").write_text(json.dumps(out, indent=2))
     for where in ("test", "external"):
         print(where, {k: (v["macro_f1"], v["ci95"], v["accuracy"]) for k, v in out[where].items() if isinstance(v, dict) and "macro_f1" in v}, out[where]["abstaining"])
         print("  per class", {k: v["f1"] for k, v in out[where]["judge"]["per_class"].items()}, "ece", out[where]["judge"]["ece"])
-    print("by source", out["by_source"], "| T", T, "| numbers", out["number_test"])
+    print("val", out["val"]["judge"]["macro_f1"], out["val"]["abstaining"])
+    print("by source", out["by_source"], "| T", T, "| numbers", out["number_test"], "| unrelated", out["unrelated_test"])
 
 
 if __name__ == "__main__":

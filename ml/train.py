@@ -55,7 +55,7 @@ def loss_fn(logits, labels, weights):
 
 
 def encode(tok, rows):
-    return tok([r["passage"] for r in rows], [r["claim"] for r in rows], truncation="only_first",
+    return tok([r["passage"] for r in rows], [r["claim"] for r in rows], truncation="longest_first",
                max_length=MAX_LEN, padding=True, pad_to_multiple_of=64, return_tensors="pt")
 
 
@@ -87,7 +87,7 @@ def main():
     a.add_argument("--bs", type=int, default=16)
     a.add_argument("--seed", type=int, default=13)
     a.add_argument("--max-steps", type=int, default=0)
-    a.add_argument("--name", default="judge")
+    a.add_argument("--name", default="judge-v2")
     args = a.parse_args()
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)

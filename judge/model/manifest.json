@@ -1,0 +1,33 @@
+{
+  "base": "https://github.com/lakshitasethia/loccit/releases/download/judge-v1/",
+  "files": [
+    {
+      "name": "model.onnx.part-00",
+      "sha256": "8e155548258a8a4137e5ec3a6ff764db164418647a64bb58e8652ab145df09af"
+    },
+    {
+      "name": "model.onnx.part-01",
+      "sha256": "e7056623ef1c7b86c725c0e9f90d745c2bdf56c941a278e6bf2b8209fcc0c46d"
+    },
+    {
+      "name": "model.onnx.part-02",
+      "sha256": "f1cee3861d504509719dec4f027e2307dc43338c077fed424cc575bd75034499"
+    },
+    {
+      "name": "model.onnx.part-03",
+      "sha256": "cf48af35e7d380ea59874c063f328da726e79d529de5474715d5ae4b76028b86"
+    },
+    {
+      "name": "model.onnx.part-04",
+      "sha256": "09259a4439ab6f514a20e4f86eeaf4f37ac6bc4dace5c27a3602680488a8f31e"
+    },
+    {
+      "name": "model.onnx.part-05",
+      "sha256": "9421f2535ca5fe96c9361462b32ee8675ac878435021e301af7e05d3818fc048"
+    },
+    {
+      "name": "model.onnx.part-06",
+      "sha256": "3d9a2aaba2a49aec4907a3e2cd2294df7ef0e8d3da7c50d53ec7ecdece80451d"
+    }
+  ]
+}

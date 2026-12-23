@@ -130,6 +130,42 @@ def number_swap(claim, rng):
             return claim[: m.start()] + text + claim[m.end():]
 
 
+OPPOSITES = [("increases", "decreases"), ("increase", "decrease"), ("increased", "decreased"), ("increasing", "decreasing"), ("higher", "lower"),
+             ("more", "less"), ("improves", "worsens"), ("improve", "worsen"), ("improved", "worsened"), ("greater", "smaller"), ("better", "worse"),
+             ("positive", "negative"), ("positively", "negatively"), ("faster", "slower"), ("longer", "shorter"), ("promotes", "inhibits"), ("promote", "inhibit"),
+             ("activates", "suppresses"), ("activation", "suppression"), ("cannot", "can"), ("with", "without"), ("effective", "ineffective"),
+             ("prevents", "causes"), ("prevent", "cause"), ("reduces", "increases"), ("reduce", "increase"), ("reduced", "increased"),
+             ("gain", "loss"), ("enhances", "impairs"), ("enhance", "impair"), ("upregulated", "downregulated"), ("always", "never"), ("most", "few")]
+FLIP = {}
+for _a, _b in OPPOSITES:
+    FLIP.setdefault(_a, _b)
+    FLIP.setdefault(_b, _a)
+FLIP["can"], FLIP["without"] = "cannot", "with"
+VERB = re.compile(r"\b(is|are|was|were|does|do|did|has|have|may|will)\b(?! not\b)")
+
+
+def direction_flip(claim, rng):
+    """Reverses what a claim says by one opposite word or a "not". None if there is nothing to reverse."""
+    if re.search(r"\b(not|no|nor|neither)\b", claim):
+        return None
+    words = [m for m in re.finditer(r"[A-Za-z]+", claim) if m.group().lower() in FLIP]
+    if words:
+        m = rng.choice(words)
+        new = FLIP[m.group().lower()]
+        return claim[: m.start()] + (new.capitalize() if m.group()[0].isupper() else new) + claim[m.end():]
+    m = VERB.search(claim)
+    return claim[: m.end()] + " not" + claim[m.end():] if m else None
+
+
+def flipped_rows(rows, rng, share=0.45):
+    """Plain supported claims, reversed. Some keep their true version too, so the model must read the passage."""
+    out = []
+    for r in rows:
+        if r["label"] == 0 and rng.random() < share and (claim := direction_flip(r["claim"], rng)):
+            out.append({**r, "claim": claim, "label": LABELS.index("contradicted"), "source": "direction_flip"})
+    return out
+
+
 def swapped_rows(rows, rng):
     """Supported claims whose figure really is in the passage, with that figure changed."""
     out = []
@@ -145,6 +181,26 @@ def swapped_rows(rows, rng):
     return out
 
 
+def unrelated_rows(rows, rng, n):
+    """Claims next to a passage from some other paper. On the live site most passages the judge reads
+    are like this, but the public datasets hardly have any. Half are the closest of 25 by shared words."""
+    pool = [r for r in rows if r["label"] != NEITHER]
+    words = lambda t: set(re.findall(r"[a-z]{5,}", t.lower()))
+    known = defaultdict(set)  # one claim can be labelled against several papers
+    for r in rows:
+        known[r["claim"]] |= {r["doc"], r["passage"]}
+    out = []
+    while len(out) < n:
+        r = rng.choice(pool)
+        others = [o for o in rng.sample(pool, 25) if not known[r["claim"]] & {o["doc"], o["passage"]}]
+        if not others:
+            continue
+        about = words(r["claim"])
+        pick = max(others, key=lambda o: len(about & words(o["passage"]))) if len(out) % 2 else others[0]
+        out.append({**r, "passage": pick["passage"], "label": LABELS.index("unsupported"), "source": "unrelated"})
+    return out
+
+
 def load_splits(seed=13):
     rng = random.Random(seed)
     out = {name: [] for name, _ in SPLITS}
@@ -153,7 +209,8 @@ def load_splits(seed=13):
     for part in (_split_by_group(scifact, rng), _split_by_group(list(_semanticcite()), rng), _split_by_intersection(health, rng)):
         for name, rows in part.items():
             out[name] += rows
-    out["train"] += swapped_rows(out["train"], rng)
+    plain = list(out["train"])
+    out["train"] += swapped_rows(plain, rng) + flipped_rows(plain, rng) + unrelated_rows(plain, rng, 900)
     for rows in out.values():
         rng.shuffle(rows)
     return out

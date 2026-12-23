@@ -25,7 +25,7 @@ export const http = safeHttp()
 
 /* ---------- limits ---------- */
 
-export const LIMITS = { checksPerDay: 6, citationsPerCheck: 80, llmPerDay: 45, llmPerCheck: 8, textChars: 60_000, mcpPerDay: 40 }
+export const LIMITS = { checksPerDay: 6, attemptsPerDay: 30, everyoneChecks: 40, citationsPerCheck: 80, llmPerDay: 45, llmPerCheck: 8, textChars: 60_000, mcpPerDay: 40, everyoneMcp: 200 }
 
 /** A daily hash, so usage can be limited without keeping anyone's address. */
 export function visitor(req: Request): string {

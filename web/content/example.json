@@ -1,0 +1,90 @@
+{
+  "claim": "Transformers beat the previous best English to German translation by over 4 BLEU.",
+  "source": {
+    "title": "Attention Is All You Need",
+    "year": 2017,
+    "via": "arxiv",
+    "url": "https://arxiv.org/html/1706.03762",
+    "access": "full"
+  },
+  "headings": [
+    "Abstract",
+    "1 Introduction",
+    "2 Background",
+    "3 Model Architecture",
+    "Encoder:",
+    "Decoder:",
+    "3.2 Attention",
+    "3.2.1 Scaled Dot-Product Attention",
+    "3.2.2 Multi-Head Attention",
+    "3.2.3 Applications of Attention in our Model",
+    "3.3 Position-wise Feed-Forward Networks",
+    "3.4 Embeddings and Softmax",
+    "3.5 Positional Encoding",
+    "4 Why Self-Attention",
+    "5 Training",
+    "5.1 Training Data and Batching",
+    "5.2 Hardware and Schedule",
+    "5.3 Optimizer",
+    "5.4 Regularization",
+    "Residual Dropout",
+    "Label Smoothing",
+    "6.1 Machine Translation",
+    "6.2 Model Variations",
+    "6.3 English Constituency Parsing",
+    "7 Conclusion",
+    "Acknowledgements"
+  ],
+  "passagesRead": [
+    "Abstract",
+    "6.1 Machine Translation",
+    "Abstract",
+    "6.2 Model Variations",
+    "7 Conclusion",
+    "2 Background"
+  ],
+  "scores": {
+    "supported": 0.1112,
+    "partly": 0.0312,
+    "contradicted": 0.7999,
+    "unsupported": 0.0576
+  },
+  "first": {
+    "decidedBy": "model",
+    "against": 0.7999,
+    "verdict": "cant_tell",
+    "confidence": 0.7999,
+    "passage": {
+      "id": 1,
+      "heading": "Abstract",
+      "text": "Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task, improving over the existing best results, including ensembles, by over 2 BLEU. On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature. We show that the Transformer generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data.",
+      "score": 15.3941284919225
+    },
+    "escalate": true,
+    "reason": "Different parts of the source seem to point in different directions."
+  },
+  "steps": [
+    {
+      "search": [
+        "4 BLEU English German translation improvement"
+      ]
+    },
+    {
+      "answer": "{\"verdict\":\"contradicted\",\"quote\":\"improving over the existing best results, including ensembles, by over 2 BLEU\",\"reason\":\"Paper states improvement is over 2 BLEU, not over 4 BLEU.\"}"
+    }
+  ],
+  "final": {
+    "decidedBy": "agent",
+    "escalate": false,
+    "reason": "Paper states improvement is over 2 BLEU, not over 4 BLEU.",
+    "verdict": "contradicted",
+    "confidence": 0.7999,
+    "passage": {
+      "id": 1,
+      "heading": "Abstract",
+      "text": "Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task, improving over the existing best results, including ensembles, by over 2 BLEU. On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature. We show that the Transformer generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data.",
+      "score": 9.142954396683823,
+      "quote": "improving over the existing best results, including ensembles, by over 2 BLEU"
+    }
+  }
+}

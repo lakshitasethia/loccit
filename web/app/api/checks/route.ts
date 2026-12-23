@@ -1,6 +1,6 @@
 import { after } from 'next/server'
 import { z } from 'zod'
-import { fail, handOver, ownerKey } from '@/lib/api'
+import { fail, handOver, ownerKey, siteOrigin } from '@/lib/api'
 import { parseArxivHtml, parsePlain } from '@/lib/core/parse'
 import { createCheck, http, LIMITS, spend, visitor, work } from '@/lib/server'
 
@@ -32,11 +32,14 @@ async function read(body: z.infer<typeof Body>) {
 export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return fail(400, 'Paste an arXiv link, or some text with its references (up to 60,000 characters each).')
+  const who = visitor(req)
+  if (!(await spend(who, 'attempt', LIMITS.attemptsPerDay))) return fail(429, 'That is a lot of tries for one day. Please come back tomorrow.')
   const got = await read(parsed.data)
   if ('error' in got) return fail(422, got.error!)
-  if (!(await spend(visitor(req), 'check', LIMITS.checksPerDay))) return fail(429, `That is ${LIMITS.checksPerDay} checks today, the free limit. It resets at midnight UTC.`)
+  if (!(await spend(who, 'check', LIMITS.checksPerDay))) return fail(429, `That is ${LIMITS.checksPerDay} checks today, the free limit. It resets at midnight UTC.`)
+  if (!(await spend('everyone', 'check', LIMITS.everyoneChecks))) return fail(429, 'Loccit has used up today’s free allowance for everyone. It resets at midnight UTC.')
   const id = await createCheck(got.paper, got)
-  const origin = new URL(req.url).origin
+  const origin = siteOrigin(req)
   after(async () => {
     const r = await work(id, 230)
     if (!r.finished) await handOver(origin, id)
