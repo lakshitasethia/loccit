@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.vercel/
+.env*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.superpowers/
+.hallmark/preflight.json
+ml/data/
+ml/runs/
+supabase/.temp/
+next-env.d.ts
+*.tsbuildinfo
