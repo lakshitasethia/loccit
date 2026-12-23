@@ -92,3 +92,21 @@ test('a published review or correction of a paper is not mistaken for the paper'
   for (const other of [`Review for "${title}"`, `Decision letter for "${title}"`, `Correction to: ${title}`])
     expect(await resolveReference(ref, fake({ ...quiet, 'api.crossref.org': items(other) }).http)).toBeNull()
 })
+
+test('a short, common title is searched for with its author and year', async () => {
+  const f = fake({ ...quiet, 'api.crossref.org': crossref('Random decision forests', 1995) })
+  await resolveReference({ key: 'a', raw: '', title: 'Random decision forests', year: 1995, authors: ['Tin Kam Ho'] }, f.http)
+  const asked = decodeURIComponent(f.seen.find((u) => u.includes('crossref'))!)
+  expect(asked).toMatch(/Random decision forests ho 1995$/)
+  // Databases that search titles only must not be sent the author.
+  const g = fake({ ...quiet, 'api.crossref.org': json({ message: { items: [] } }) })
+  await resolveReference({ key: 'a', raw: '', title: 'Random decision forests', year: 1995, authors: ['Tin Kam Ho'] }, g.http)
+  expect(g.seen.filter((u) => !u.includes('crossref')).some((u) => /ho(%20|\+| )1995/i.test(u))).toBe(false)
+})
+
+test('a preprint renamed since it was cited is still found by its arXiv id', async () => {
+  const page = (author: string) => ({ status: 200, text: `<meta name="citation_title" content="Large Language Models Are Latent Variable Models: Explaining and Finding Good Demonstrations for In-Context Learning"><meta name="citation_author" content="${author}"><meta name="citation_date" content="2023/01/27">` })
+  const ref = { key: 'a', raw: '', arxivId: '2301.11916', year: 2023, authors: ['Xinyi Wang'], title: 'Large language models are implicitly topic models: Explaining and finding good demonstrations for in-context learning' }
+  expect((await resolveReference(ref, fake({ 'arxiv.org/abs': page('Wang, Xinyi') }).http))?.arxivId).toBe('2301.11916')
+  expect(await resolveReference(ref, fake({ 'arxiv.org/abs': page('Smith, Ann') }).http)).toBeNull()
+})

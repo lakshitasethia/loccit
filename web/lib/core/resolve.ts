@@ -30,7 +30,8 @@ function sameTitle(a: string, b: string): boolean {
   const missing = x.filter((w) => { const i = left.indexOf(w); if (i >= 0) left.splice(i, 1); return i < 0 }).length
   return Math.max(missing, left.length) <= Math.floor(Math.min(x.length, y.length) / 8) && titleSimilarity(a, b) >= SAME_PAPER
 }
-const surname = (s?: string) => words(s ?? '').at(-1)
+/** Names come as "Xinyi Wang", "Wang, Xinyi" (arXiv) and "Wang X" (Europe PMC). */
+const surname = (s = '') => words(s.includes(',') ? s.split(',')[0] : s.trim().replace(/\s+[A-Z]{1,3}$/, '')).at(-1)
 /** Reference lists often drop the end of a title. That is fine if the first author and year agree. */
 function shortened(ref: Reference, title: string, authors: string[], year?: number): boolean {
   const [short, long] = [words(ref.title ?? ''), words(title)]
@@ -151,13 +152,17 @@ const europePmc: Search = async (q, http) => {
 export async function resolveReference(ref: Reference, http: Http): Promise<Resolved | null> {
   if (ref.arxivId) {
     const hit = await arxivPage(ref.arxivId, http)
-    if (hit) return samePaper({ ...ref, year: undefined }, hit.title) ? hit : null
+    // Preprints get renamed. The id, the first author and most of the title are enough to be sure.
+    const renamed = hit && !!surname(ref.authors?.[0]) && surname(ref.authors?.[0]) === surname(hit.authors[0]) && titleSimilarity(ref.title ?? '', hit.title) >= 0.5
+    if (hit) return renamed || samePaper({ ...ref, year: undefined }, hit.title) ? hit : null
   }
   const query = ref.title ?? ref.raw.slice(0, 200)
+  // Crossref searches whole references, and many papers share a short title, so it also gets the author and year.
+  const fuller = ref.title ? [query, surname(ref.authors?.[0]), ref.year].filter(Boolean).join(' ') : query
   const silent = new Set<Search>()
   for (const search of [crossref, arxivSearch, openalex, semanticScholar, europePmc]) {
     let found: Resolved[]
-    try { found = await search(query, http) } catch { silent.add(search); continue }
+    try { found = await search(search === crossref ? fuller : query, http) } catch { silent.add(search); continue }
     const same = found.filter((f) => f.title && samePaper(ref, f.title, f.year, f.authors))
     if (same.length) return same.find((f) => f.arxivId || f.pmcid || f.abstract) ?? same[0]
   }
